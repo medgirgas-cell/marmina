@@ -1739,7 +1739,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.0.0',APP_DATE='2026-11-28';
+const APP_VER='3.1.0',APP_DATE='2026-11-28';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2166,8 +2166,8 @@ const occTag=d=>{const o=copticEvents(d);return (o.feast?`<span class="badge" st
 function planRow(d,edit){
   const p=planOf(d),o=copticEvents(d),dt=dOf(d),sv=asgServants();
   const resp=p.r?(uName(p.r)||p.r):'';
-  const body=edit?`<div class="fg"><div><label>الدرس / الموضوع</label><input data-pl="t" data-d="${d}" value="${esc(p.t||'')}" placeholder="مثلًا: الصلاة في حياتنا"></div><div><label>المسؤول</label><select data-pl="r" data-d="${d}"><option value="">—</option>${sv.map(u=>`<option value="${u.id}" ${p.r===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div><div style="grid-column:1/-1"><label>ملاحظات / احتياجات الاجتماع</label><input data-pl="n" data-d="${d}" value="${esc(p.n||'')}" placeholder="أدوات، ترانيم، ضيف…"></div></div>`
-   :`<div>${p.t?'📖 <b>'+esc(p.t)+'</b>':'<span class="muted">لم يُحدَّد الدرس بعد</span>'}${resp?` • 👤 ${esc(resp)}`:''}${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
+  const body=edit?`<div class="fg"><div><label>🌟 الفقرة الافتتاحية</label><input data-pl="o" data-d="${d}" value="${esc(p.o||'')}" placeholder="مثلًا: قصة قصيرة / لعبة / تأمل"></div><div><label>🎵 الترانيم</label><input data-pl="h" data-d="${d}" value="${esc(p.h||'')}" placeholder="أسماء الترانيم بالترتيب"></div><div><label>الدرس / الموضوع</label><input data-pl="t" data-d="${d}" value="${esc(p.t||'')}" placeholder="مثلًا: الصلاة في حياتنا"></div><div><label>المسؤول</label><select data-pl="r" data-d="${d}"><option value="">—</option>${sv.map(u=>`<option value="${u.id}" ${p.r===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div><div style="grid-column:1/-1"><label>ملاحظات / احتياجات الاجتماع</label><input data-pl="n" data-d="${d}" value="${esc(p.n||'')}" placeholder="أدوات، ترانيم، ضيف…"></div></div>`
+   :`<div>${p.o?`<div>🌟 <b>الافتتاحية:</b> ${esc(p.o)}</div>`:''}${p.h?`<div>🎵 <b>الترانيم:</b> ${esc(p.h)}</div>`:''}${p.t?'📖 <b>'+esc(p.t)+'</b>':'<span class="muted">لم يُحدَّد الدرس بعد</span>'}${resp?` • 👤 ${esc(resp)}`:''}${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
   const mine=ME&&p.r===ME.id?' <span class="badge r">عليك أنت</span>':'';
   return `<div class="card" style="margin:8px 0"><div class="row sp"><b>${WD_AR[dt.getDay()]} ${fd(d)}</b><span class="muted">${esc(o.coptic)}</span></div><div style="margin:4px 0">${occTag(d)}${mine}</div>${body}</div>`;
 }
@@ -2180,9 +2180,9 @@ function vPlan(){
 }
 function planCard(){
   const d=meetDates(0,1)[0],p=planOf(d),o=copticEvents(d);
-  if(!p.t&&!p.r&&!o.feast&&!o.fast)return '';
+  if(!p.t&&!p.r&&!p.h&&!p.o&&!o.feast&&!o.fast)return '';
   const resp=p.r?(uName(p.r)||''):'',mine=ME&&p.r===ME.id;
-  return `<div class="card${mine?' ka':''}" style="margin-bottom:12px"><b>📅 الاجتماع القادم: ${WD_AR[dOf(d).getDay()]} ${fd(d)}</b><div class="muted" style="font-size:12.5px">${esc(o.coptic)}</div><div style="margin-top:4px">${occTag(d)}${p.t?`📖 <b>${esc(p.t)}</b>`:''}${resp?` • 👤 ${esc(resp)}`:''}${mine?' <span class="badge r">عليك أنت</span>':''}</div>${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
+  return `<div class="card${mine?' ka':''}" style="margin-bottom:12px"><b>📅 الاجتماع القادم: ${WD_AR[dOf(d).getDay()]} ${fd(d)}</b><div class="muted" style="font-size:12.5px">${esc(o.coptic)}</div><div style="margin-top:4px">${occTag(d)}${p.o?`<div>🌟 <b>الافتتاحية:</b> ${esc(p.o)}</div>`:''}${p.h?`<div>🎵 <b>الترانيم:</b> ${esc(p.h)}</div>`:''}${p.t?`📖 <b>${esc(p.t)}</b>`:''}${resp?` • 👤 ${esc(resp)}`:''}${mine?' <span class="badge r">عليك أنت</span>':''}</div>${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
 }
 document.addEventListener('change',e=>{
   const t=e.target;
