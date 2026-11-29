@@ -1034,7 +1034,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='bgOp'){BG.op=(+e.target.value)/100;document.documentElement.style.setProperty('--pgop',BG.op)}});
 
 /* ---------- المستخدمون والصلاحيات ---------- */
-const ROLES={admin:'مدير',servant:'خادم',viewer:'مشاهد'};
+const ROLES={admin:'أمين المرحلة',servant:'خادم',viewer:'مشاهد'};
 const ROLE_INFO={
   admin:'كل الصلاحيات: المستخدمون والإعدادات والمزامنة والنسخ الاحتياطي والحذف.',
   servant:'يسجّل الحضور والتقييم والافتقاد والرسائل ويضيف ويعدّل الشباب، بدون حذف أو إعدادات أو تصدير قائمة التليفونات.',
@@ -1110,7 +1110,7 @@ function showLock(){
   <div class="f"><label>كلمة السر</label><input id="lgP" type="password" dir="ltr" autocomplete="current-password"></div>
   <div id="lgE" class="lgerr"></div>
   <button class="btn pri" id="lgGo" data-act="doLogin" style="width:100%;justify-content:center">دخول</button>
-  <p class="muted" style="font-size:12px;margin:12px 0 0">نسيت كلمة السر؟ اطلب من مدير النظام إعادة تعيينها.</p></div>`;
+  <p class="muted" style="font-size:12px;margin:12px 0 0">نسيت كلمة السر؟ اطلب من أمين المرحلة إعادة تعيينها.</p></div>`;
   lockMsg='';L.classList.add('on');document.body.classList.add('locked');applyRoleUI();
   setTimeout(()=>{const e=$(lu?'#lgP':'#lgU');if(e)e.focus()},80);
 }
@@ -1163,8 +1163,8 @@ function vSet(){
 }
 function secOffCard(){
   return `<div class="card"><h2>🔐 الحماية والمستخدمون</h2>
-  <p class="muted" style="margin-top:0">النظام الآن مفتوح لأي شخص يفتحه على هذا الجهاز. فعّل الحماية ليصبح الدخول بحساب (اسم مستخدم + كلمة سر)، مع 3 مستويات: <b>مدير</b> و<b>خادم</b> و<b>مشاهد</b>، وقفل تلقائي عند عدم الاستخدام، وسجل للنشاط.</p>
-  <button class="btn pri" data-act="secSetup">🔐 تفعيل الحماية وإنشاء حساب المدير</button></div>`;
+  <p class="muted" style="margin-top:0">النظام الآن مفتوح لأي شخص يفتحه على هذا الجهاز. فعّل الحماية ليصبح الدخول بحساب (اسم مستخدم + كلمة سر)، مع 3 مستويات: <b>أمين المرحلة</b> و<b>خادم</b> و<b>مشاهد</b>، وقفل تلقائي عند عدم الاستخدام، وسجل للنشاط.</p>
+  <button class="btn pri" data-act="secSetup">🔐 تفعيل الحماية وإنشاء حساب أمين المرحلة</button></div>`;
 }
 function accountCard(){
   if(!secOn()||!ME)return '';
@@ -1180,7 +1180,7 @@ function usersCard(){
   <div class="row" style="margin-top:10px"><button class="btn pri" data-act="userAdd">➕ مستخدم جديد</button></div>
   <details style="margin-top:10px"><summary><b>ماذا يستطيع كل دور؟</b></summary><div class="muted" style="line-height:1.9;margin-top:6px">${Object.keys(ROLES).map(r=>'• '+badgeRole(r)+' '+esc(ROLE_INFO[r])).join('<br>')}</div></details>
   <div class="f" style="margin-top:12px"><label>القفل التلقائي عند عدم الاستخدام</label><select id="lockMin">${[[0,'بدون قفل تلقائي'],[5,'بعد 5 دقائق'],[10,'بعد 10 دقائق'],[15,'بعد 15 دقيقة'],[30,'بعد 30 دقيقة'],[60,'بعد ساعة']].map(([v,l])=>`<option value="${v}" ${v===lm?'selected':''}>${l}</option>`).join('')}</select></div>
-  <p class="muted" style="margin:8px 0">⚠ الصلاحيات تضبط ما يظهر ويُسمح به داخل النظام، وتحمي من الاستخدام العادي أو فتح الجهاز بالخطأ. هي لا تمنع شخصًا متمكّنًا تقنيًا يملك الجهاز نفسه، فاحمِ الجهاز بقفل الشاشة، ولا تصدّر نسخًا غير مشفّرة. أنشئ <b>مديرًا ثانيًا</b> احتياطيًا حتى لا يضيع الوصول لو نسي أحدهم كلمة السر. وعند تفعيل المزامنة، حدّث النظام على كل الأجهزة.</p>
+  <p class="muted" style="margin:8px 0">⚠ الصلاحيات تضبط ما يظهر ويُسمح به داخل النظام، وتحمي من الاستخدام العادي أو فتح الجهاز بالخطأ. هي لا تمنع شخصًا متمكّنًا تقنيًا يملك الجهاز نفسه، فاحمِ الجهاز بقفل الشاشة، ولا تصدّر نسخًا غير مشفّرة. أنشئ <b>حساب أمين مرحلة ثانٍ</b> احتياطيًا حتى لا يضيع الوصول لو نسي أحدهم كلمة السر. وعند تفعيل المزامنة، حدّث النظام على كل الأجهزة.</p>
   <button class="btn sm dng" data-act="secOff">إيقاف الحماية</button></div>`;
 }
 function logCardOld(){
@@ -1193,7 +1193,7 @@ function logCardOld(){
 /* تفعيل الحماية */
 function secSetupForm(){
   openM(`<div class="row sp"><h2 style="margin:0">🔐 تفعيل الحماية</h2><button class="btn sm" data-act="closeM">✕</button></div>
-  <p class="muted">أنشئ حساب <b>المدير</b> الأول. ستحتاجه للدخول بعد ذلك.</p>
+  <p class="muted">أنشئ حساب <b>أمين المرحلة</b> الأول. ستحتاجه للدخول بعد ذلك.</p>
   <div class="fg"><div><label>الاسم *</label><input id="sN"></div><div><label>اسم المستخدم (للدخول) *</label><input id="sU" dir="ltr" autocapitalize="off"></div>
   <div><label>كلمة السر * (4 أحرف أو أرقام فأكثر)</label><input id="sP" type="password" dir="ltr" autocomplete="new-password"></div><div><label>تأكيد كلمة السر *</label><input id="sC" type="password" dir="ltr" autocomplete="new-password"></div></div>
   <div class="row" style="margin-top:12px"><button class="btn pri" id="sGo" data-act="secSetupGo">تفعيل</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
@@ -1209,7 +1209,7 @@ async function secSetupGo(){
   const pw=await mkPw(p),rec={id:uid(),name,un,role:'admin',on:true,created:today(),salt:pw.salt,h:pw.h};
   db.users=[rec];ME=rec;lastAct=Date.now();sessSave();save();
   try{localStorage.setItem(LUK,un)}catch(e){}
-  logEv('تفعيل الحماية وإنشاء حساب المدير');closeM();render();toast('تم تفعيل الحماية ✓ — أنشئ مديرًا ثانيًا احتياطيًا');
+  logEv('تفعيل الحماية وإنشاء حساب أمين المرحلة');closeM();render();toast('تم تفعيل الحماية ✓ — أنشئ حساب أمين مرحلة ثانٍ احتياطيًا');
 }
 async function secOff(){
   if(!ME)return;
@@ -1245,7 +1245,7 @@ async function userSave(id){
   const rec=cur?Object.assign({},cur,{name,un,role,on,ph}):{id:uid(),created:today(),name,un,role,on:true,ph};
   if(UPH)rec.photo=UPH;else delete rec.photo;
   const next=cur?db.users.map(x=>x.id===id?rec:x):db.users.concat([rec]);
-  if(!adminsLeft(next)){toast('لازم يبقى مدير فعّال واحد على الأقل');return}
+  if(!adminsLeft(next)){toast('لازم يبقى أمين مرحلة فعّال واحد على الأقل');return}
   $('#uGo').disabled=true;
   if(pw){const p=await mkPw(pw);rec.salt=p.salt;rec.h=p.h}
   db.users=next;save();closeM();
@@ -1256,7 +1256,7 @@ function userDel(id){
   const u=db.users.find(x=>x.id===id);if(!u)return;
   if(ME&&u.id===ME.id){toast('لا يمكنك حذف حسابك الحالي');return}
   const next=db.users.filter(x=>x.id!==id);
-  if(!adminsLeft(next)){toast('لازم يبقى مدير فعّال واحد على الأقل');return}
+  if(!adminsLeft(next)){toast('لازم يبقى أمين مرحلة فعّال واحد على الأقل');return}
   if(!confirm('حذف المستخدم '+u.name+'؟'))return;
   db.users=next;save();logEv('حذف المستخدم: '+u.name);render();toast('تم الحذف');
 }
@@ -1476,7 +1476,7 @@ const asgServants=()=>(db.users||[]).filter(u=>u.on!==false&&(u.role==='servant'
 const uName=id=>{const u=(db.users||[]).find(x=>x.id===id);return u?u.name:''};
 const uActive=id=>!!(db.users||[]).find(x=>x.id===id&&x.on!==false);
 function asgOwner(sid,ws){ws=ws||asgCur();if(!ws)return '';const o=(db.asg[ws]||{})[sid];return o&&uActive(o)?o:''}
-/* هل هذا الاسم ضمن نطاق المستخدم الحالي في الافتقاد؟ (المدير يرى الكل، والخادم يرى أسماءه فقط بعد أول توزيع) */
+/* هل هذا الاسم ضمن نطاق المستخدم الحالي في الافتقاد؟ (أمين المرحلة يرى الكل، والخادم يرى أسماءه فقط بعد أول توزيع) */
 function myScope(sid){if(!secOn()||can('cfg')||!asgOn())return true;return !!ME&&asgOwner(sid)===ME.id}
 function asgDrop(sid){Object.keys(db.asg||{}).forEach(ws=>{delete db.asg[ws][sid]})}
 function asgDoneRec(sid,ws){
@@ -1750,7 +1750,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.2.0',APP_DATE='2026-11-28';
+const APP_VER='3.2.1',APP_DATE='2026-11-28';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2192,7 +2192,7 @@ function planRow(d,edit){
 function vPlan(){
   const edit=can('cfg'),up=meetDates(0,8),past=meetDates(4,0);
   return `<div class="card"><div class="row sp"><h2 style="margin:0">📅 خطة الاجتماعات</h2>${edit?`<div class="f" style="margin:0"><label style="display:inline">يوم الاجتماع</label> <select id="meetDayS">${WD_AR.map((n,i)=>`<option value="${i}" ${i===meetDay()?'selected':''}>${n}</option>`).join('')}</select></div>`:''}</div>
-  <p class="muted" style="margin:6px 0 0">الدرس والمسؤول عن كل اجتماع، مع التاريخ القبطي والأعياد والأصوام.${edit?' (التعديل للمدير، ويتزامن مع الأجهزة)':''}</p></div>
+  <p class="muted" style="margin:6px 0 0">الدرس والمسؤول عن كل اجتماع، مع التاريخ القبطي والأعياد والأصوام.${edit?' (التعديل لأمين المرحلة، ويتزامن مع الأجهزة)':''}</p></div>
   ${up.map(d=>planRow(d,edit)).join('')}
   <details style="margin-top:10px"><summary><b>الاجتماعات السابقة</b></summary>${past.reverse().map(d=>planRow(d,false)).join('')}</details>`;
 }
