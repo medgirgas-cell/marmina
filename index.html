@@ -186,6 +186,12 @@ body.locked header,body.locked nav,body.locked main{display:none}
 #undoBar{position:fixed;left:10px;right:10px;bottom:10px;z-index:9001;background:var(--card);color:var(--tx);border:2px solid #1e8e4e;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 #undoBar span{font-weight:700}
 @media print{#undoBar{display:none!important}}
+.rchip{display:inline-flex;align-items:center;background:var(--in);border-radius:999px;padding:2px 10px 2px 4px;font-size:13px;vertical-align:middle}
+.rchip .av{margin:0 0 0 6px}
+.plg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.rsel{display:flex;align-items:center;gap:6px}.rsel .av{margin:0}.rsel select{flex:1}
+.pli{margin:4px 0}
+@media(max-width:560px){.plg{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -929,6 +935,8 @@ document.addEventListener('change',e=>{
   const t=e.target;if(!t.dataset||!t.dataset.ph)return;
   const f=t.files[0];t.value='';if(!f)return;
   if(t.dataset.ph==='f')openCrop(f,u=>{FPH=u;phPrev()});
+  else if(t.dataset.ph==='u')openCrop(f,setUserFormPhoto);
+  else if(t.dataset.ph==='me'){if(ME)openCrop(f,setMyPhoto)}
   else{const id=t.dataset.id;if(!can('stu'))return;openCrop(f,u=>{const s=stu(id);if(!s)return;s.photo=u;save();render();profile(id);toast('تم حفظ الصورة ✓')})}
 });
 /* قص الصورة: اسحب لتحريكها + تكبير */
@@ -1160,11 +1168,12 @@ function secOffCard(){
 }
 function accountCard(){
   if(!secOn()||!ME)return '';
-  return `<div class="card"><h2>👤 حسابي</h2><p style="margin-top:0"><b>${esc(ME.name)}</b> ${badgeRole(ME.role)}<br><span class="muted">${esc(ROLE_INFO[ME.role]||'')}</span></p>
+  return `<div class="card"><h2>👤 حسابي</h2><p style="margin-top:0">${av(ME,44)}<b>${esc(ME.name)}</b> ${badgeRole(ME.role)}<br><span class="muted">${esc(ROLE_INFO[ME.role]||'')}</span></p>
+  <div class="row" style="margin-bottom:8px"><label class="btn sm" style="margin:0;color:var(--tx)">📷 كاميرا<input type="file" data-ph="me" accept="image/*" capture="user" hidden></label><label class="btn sm" style="margin:0;color:var(--tx)">🖼 صورتي<input type="file" data-ph="me" accept="image/*" hidden></label></div>
   <div class="row"><button class="btn" data-act="pwChange">🔑 تغيير كلمة السر</button><button class="btn dng" data-act="logout">🔒 تسجيل الخروج</button></div></div>`;
 }
 function usersCard(){
-  const rows=db.users.map(u=>`<tr><td><b>${esc(u.name)}</b>${ME&&u.id===ME.id?' <span class="muted">(أنت)</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.un)}</td><td>${badgeRole(u.role)}</td><td>${u.on!==false?'<span class="badge" style="background:var(--okb);color:var(--ok)">فعّال</span>':'<span class="badge r">موقوف</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="userEdit" data-id="${u.id}">تعديل</button> <button class="btn sm dng" data-act="userDel" data-id="${u.id}">حذف</button></td></tr>`).join('');
+  const rows=db.users.map(u=>`<tr><td>${av(u,28)}<b>${esc(u.name)}</b>${ME&&u.id===ME.id?' <span class="muted">(أنت)</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.un)}</td><td>${badgeRole(u.role)}</td><td>${u.on!==false?'<span class="badge" style="background:var(--okb);color:var(--ok)">فعّال</span>':'<span class="badge r">موقوف</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="userEdit" data-id="${u.id}">تعديل</button> <button class="btn sm dng" data-act="userDel" data-id="${u.id}">حذف</button></td></tr>`).join('');
   const lm=+db.settings.lockMin||0;
   return `<div class="card"><h2>👥 المستخدمون والصلاحيات</h2>
   <div class="tw"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>الحالة</th><th></th></tr>${rows}</table></div>
@@ -1220,6 +1229,7 @@ function userForm(id){
   <div><label>الدور</label><select id="uR">${Object.keys(ROLES).map(r=>`<option value="${r}" ${(u.role||'servant')===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
   <div><label>رقم الموبايل للتذكير (اختياري)</label><input id="uPh" dir="ltr" value="${esc(u.ph)}"></div>
   <div><label>${id?'كلمة سر جديدة (فاضية = بدون تغيير)':'كلمة السر * (4 أحرف أو أرقام فأكثر)'}</label><div class="row" style="flex-wrap:nowrap"><input id="uP" dir="ltr" autocomplete="off" style="flex:1"><button class="btn sm" data-act="pwGen" type="button">🎲 توليد</button></div></div></div>
+  ${(UPH=u.photo||'','')}<div class="row" style="margin-top:8px;align-items:center"><span id="uPhPrev">${av({photo:u.photo,name:u.name||'؟'},44)}</span><label class="btn sm" style="margin:0;color:var(--tx)">📷 كاميرا<input type="file" data-ph="u" accept="image/*" capture="user" hidden></label><label class="btn sm" style="margin:0;color:var(--tx)">🖼 صورة الخادم<input type="file" data-ph="u" accept="image/*" hidden></label><button class="btn sm" data-act="uPhDel" type="button">إزالة الصورة</button></div>
   <div id="uRI" class="muted" style="margin:8px 0">${esc(ROLE_INFO[u.role||'servant'])}</div>
   ${id?`<label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="uOn" ${u.on!==false?'checked':''}> الحساب فعّال</label>`:''}
   <div class="row" style="margin-top:12px"><button class="btn pri" id="uGo" data-act="userSave" data-id="${id||''}">حفظ</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
@@ -1233,6 +1243,7 @@ async function userSave(id){
   if((!id||pw)&&pw.length<4){toast('كلمة السر 4 أحرف أو أرقام على الأقل');return}
   const cur=id?db.users.find(x=>x.id===id):null;if(id&&!cur)return;
   const rec=cur?Object.assign({},cur,{name,un,role,on,ph}):{id:uid(),created:today(),name,un,role,on:true,ph};
+  if(UPH)rec.photo=UPH;else delete rec.photo;
   const next=cur?db.users.map(x=>x.id===id?rec:x):db.users.concat([rec]);
   if(!adminsLeft(next)){toast('لازم يبقى مدير فعّال واحد على الأقل');return}
   $('#uGo').disabled=true;
@@ -1513,7 +1524,7 @@ function asgAdminCard(){
   const blocks=Object.keys(st.by).filter(u=>st.by[u].length).map(u=>{
     const L=st.by[u],dn=L.filter(s=>asgDoneRec(s.id,ws)).length,a=L.filter(s=>fuKind(s.id,ws)==='A'),pp=L.filter(s=>fuKind(s.id,ws)==='P');
     const ad=a.filter(s=>asgDoneRec(s.id,ws)).length,pd=pp.filter(s=>asgDoneRec(s.id,ws)).length;
-    return `<details class="card" open style="background:var(--in);margin:8px 0"><summary><b>${esc(uName(u))}</b> <span class="badge r">🔴 غياب ${ad}/${a.length}</span> <span class="badge" style="background:var(--card);color:var(--pr2)">🔵 دوري ${pd}/${pp.length}</span></summary>${ord(L).map(row).join('')||'<div class="muted">كلهم تم افتقادهم ✓</div>'}</details>`;
+    return `<details class="card" open style="background:var(--in);margin:8px 0"><summary>${avId(u,26)}<b>${esc(uName(u))}</b> <span class="badge r">🔴 غياب ${ad}/${a.length}</span> <span class="badge" style="background:var(--card);color:var(--pr2)">🔵 دوري ${pd}/${pp.length}</span></summary>${ord(L).map(row).join('')||'<div class="muted">كلهم تم افتقادهم ✓</div>'}</details>`;
   }).join('');
   const unb=st.un.length?`<details class="card" open style="border-color:#e0a800;margin:8px 0"><summary><b>⚠ غير موزّعين</b> <span class="badge r">${st.un.length}</span></summary>${ord(st.un).map(row).join('')}</details>`:'';
   return `<div class="card">${head}
@@ -1739,7 +1750,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.1.0',APP_DATE='2026-11-28';
+const APP_VER='3.2.0',APP_DATE='2026-11-28';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2163,12 +2174,19 @@ function meetDates(back,fwd){
 }
 const planOf=d=>(db.plan&&db.plan[d])||{};
 const occTag=d=>{const o=copticEvents(d);return (o.feast?`<span class="badge" style="background:#fff4d6;color:#8a5a00">🎉 ${esc(o.feast)}</span> `:'')+(o.fast?`<span class="badge y">🔸 ${esc(o.fast)}</span>`:'')};
+const avId=(id,z)=>{const u=id?(db.users||[]).find(x=>x.id===id):null;return u?av(u,z):''};
+function respChip(id,z){const u=id?(db.users||[]).find(x=>x.id===id):null;return u?`<span class="rchip">${av(u,z||24)}${esc(u.name)}</span>`:''}
+function planItem(ic,lab,txt,rid){
+  if(!txt&&!rid)return '';
+  return `<div class="pli">${ic} <b>${lab}:</b> ${txt?esc(txt):'<span class="muted">—</span>'} ${respChip(rid)}</div>`;
+}
+const planMine=p=>!!(ME&&[p.r,p.ro,p.rh].includes(ME.id));
 function planRow(d,edit){
   const p=planOf(d),o=copticEvents(d),dt=dOf(d),sv=asgServants();
-  const resp=p.r?(uName(p.r)||p.r):'';
-  const body=edit?`<div class="fg"><div><label>🌟 الفقرة الافتتاحية</label><input data-pl="o" data-d="${d}" value="${esc(p.o||'')}" placeholder="مثلًا: قصة قصيرة / لعبة / تأمل"></div><div><label>🎵 الترانيم</label><input data-pl="h" data-d="${d}" value="${esc(p.h||'')}" placeholder="أسماء الترانيم بالترتيب"></div><div><label>الدرس / الموضوع</label><input data-pl="t" data-d="${d}" value="${esc(p.t||'')}" placeholder="مثلًا: الصلاة في حياتنا"></div><div><label>المسؤول</label><select data-pl="r" data-d="${d}"><option value="">—</option>${sv.map(u=>`<option value="${u.id}" ${p.r===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div><div style="grid-column:1/-1"><label>ملاحظات / احتياجات الاجتماع</label><input data-pl="n" data-d="${d}" value="${esc(p.n||'')}" placeholder="أدوات، ترانيم، ضيف…"></div></div>`
-   :`<div>${p.o?`<div>🌟 <b>الافتتاحية:</b> ${esc(p.o)}</div>`:''}${p.h?`<div>🎵 <b>الترانيم:</b> ${esc(p.h)}</div>`:''}${p.t?'📖 <b>'+esc(p.t)+'</b>':'<span class="muted">لم يُحدَّد الدرس بعد</span>'}${resp?` • 👤 ${esc(resp)}`:''}${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
-  const mine=ME&&p.r===ME.id?' <span class="badge r">عليك أنت</span>':'';
+  const grp=(ic,lab,kt,kr,ph)=>`<div class="plg"><div><label>${ic} ${lab}</label><input data-pl="${kt}" data-d="${d}" value="${esc(p[kt]||'')}" placeholder="${ph}"></div><div><label>المسؤول</label><div class="rsel">${avId(p[kr],28)}<select data-pl="${kr}" data-d="${d}"><option value="">— اختر الخادم —</option>${sv.map(u=>`<option value="${u.id}" ${p[kr]===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div></div></div>`;
+  const body=edit?grp('🌟','الفقرة الافتتاحية','o','ro','مثلًا: قصة قصيرة / لعبة / تأمل')+grp('🎵','الترانيم','h','rh','أسماء الترانيم بالترتيب')+grp('📖','الدرس / الموضوع','t','r','موضوع الدرس')+`<div><label>ملاحظات / احتياجات الاجتماع</label><input data-pl="n" data-d="${d}" value="${esc(p.n||'')}" placeholder="أدوات، ضيف…"></div>`
+   :(planItem('🌟','الافتتاحية',p.o,p.ro)+planItem('🎵','الترانيم',p.h,p.rh)+planItem('📖','الدرس',p.t,p.r)||'<span class="muted">لم يُحدَّد البرنامج بعد</span>')+(p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:'');
+  const mine=planMine(p)?' <span class="badge r">عليك أنت</span>':'';
   return `<div class="card" style="margin:8px 0"><div class="row sp"><b>${WD_AR[dt.getDay()]} ${fd(d)}</b><span class="muted">${esc(o.coptic)}</span></div><div style="margin:4px 0">${occTag(d)}${mine}</div>${body}</div>`;
 }
 function vPlan(){
@@ -2180,10 +2198,14 @@ function vPlan(){
 }
 function planCard(){
   const d=meetDates(0,1)[0],p=planOf(d),o=copticEvents(d);
-  if(!p.t&&!p.r&&!p.h&&!p.o&&!o.feast&&!o.fast)return '';
-  const resp=p.r?(uName(p.r)||''):'',mine=ME&&p.r===ME.id;
-  return `<div class="card${mine?' ka':''}" style="margin-bottom:12px"><b>📅 الاجتماع القادم: ${WD_AR[dOf(d).getDay()]} ${fd(d)}</b><div class="muted" style="font-size:12.5px">${esc(o.coptic)}</div><div style="margin-top:4px">${occTag(d)}${p.o?`<div>🌟 <b>الافتتاحية:</b> ${esc(p.o)}</div>`:''}${p.h?`<div>🎵 <b>الترانيم:</b> ${esc(p.h)}</div>`:''}${p.t?`📖 <b>${esc(p.t)}</b>`:''}${resp?` • 👤 ${esc(resp)}`:''}${mine?' <span class="badge r">عليك أنت</span>':''}</div>${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
+  if(!p.t&&!p.r&&!p.h&&!p.rh&&!p.o&&!p.ro&&!o.feast&&!o.fast)return '';
+  const mine=planMine(p);
+  return `<div class="card${mine?' ka':''}" style="margin-bottom:12px"><b>📅 الاجتماع القادم: ${WD_AR[dOf(d).getDay()]} ${fd(d)}</b>${mine?' <span class="badge r">عليك أنت</span>':''}<div class="muted" style="font-size:12.5px">${esc(o.coptic)}</div><div style="margin:4px 0">${occTag(d)}</div>${planItem('🌟','الافتتاحية',p.o,p.ro)}${planItem('🎵','الترانيم',p.h,p.rh)}${planItem('📖','الدرس',p.t,p.r)}${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
 }
+var UPH='';
+function setUserFormPhoto(u){UPH=u;const e=$('#uPhPrev');if(e)e.innerHTML=av({photo:u,name:($('#uN')||{}).value||'؟'},44)}
+function setMyPhoto(u){const m=ME&&db.users.find(x=>x.id===ME.id);if(!m)return;m.photo=u;save();render();toast('تم حفظ صورتك ✓')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act="uPhDel"]');if(!t)return;UPH='';const p=$('#uPhPrev');if(p)p.innerHTML=av({name:($('#uN')||{}).value||'؟'},44)});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.pl){
