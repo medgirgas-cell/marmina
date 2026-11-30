@@ -192,6 +192,12 @@ body.locked header,body.locked nav,body.locked main{display:none}
 .rsel{display:flex;align-items:center;gap:6px}.rsel .av{margin:0}.rsel select{flex:1}
 .pli{margin:4px 0}
 @media(max-width:560px){.plg{grid-template-columns:1fr}}
+.nrow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.nb{display:inline-flex;align-items:center;border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.nb.ok{background:rgba(30,142,78,.14);border-color:#1e8e4e;color:#1e8e4e}
+.nb.warn{background:rgba(224,168,0,.16);border-color:#e0a800;color:#8a6500}
+.nb.bad{background:rgba(192,57,43,.14);border-color:#c0392b;color:#c0392b}
+@media print{.nrow{display:none!important}}
 </style>
 </head>
 <body>
@@ -1048,7 +1054,7 @@ const ACT_PERM={
   allP:'att',clearAtt:'att',setAtt:'att',
   goFu:'fu',fuNew:'fu',fuSave:'fu',fuClose:'fu',fuDone:'fu',fuDel:'fuDel',
   gneed:'msg',gsel:'msg',gwho:'msg',gpreset:'msg',gwa:'msg',gnext:'msg',gsmsone:'msg',gsms:'msg',gsmslog:'msg',gsmsno:'msg',gcopym:'msg',gcopyn:'msg',greset:'msg',
-  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
+  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
   mergeG:'stu',ignG:'stu',unIgn:'stu',unIgnAll:'stu',dupMergeForm:'stu',dateMgr:'cfg',dateMove:'cfg',dateDel:'cfg',bgClear:'cfg',bgDef:'cfg',saveSet:'cfg',exp:'cfg',csvStu:'cfg',sample:'cfg',wipe:'cfg',
   syncRules:'cfg',syncGen:'cfg',syncConnect:'cfg',syncPaste:'cfg',syncCode:'cfg',syncOff:'cfg'};
 const DIS_ACT=new Set(['setAtt']);
@@ -1750,7 +1756,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.2.1',APP_DATE='2026-11-28';
+const APP_VER='3.3.0',APP_DATE='2026-11-28';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -1821,13 +1827,23 @@ async function devRefresh(force,min){
 function devDraw(){
   netDraw();const b=$('#devBox');if(!b)return;
   const now=Date.now(),ago=t=>{const m=Math.floor((now-t)/60000);return m<1?'قبل لحظات':m<60?'منذ '+m+' دقيقة':m<1440?'منذ '+Math.floor(m/60)+' ساعة':'منذ '+Math.floor(m/1440)+' يوم'};
-  b.innerHTML=DEVS.length?`<div class="tw"><table><tr><th>الجهاز</th><th>المستخدم</th><th>الحالة</th><th>الإصدار</th></tr>${DEVS.map(d=>{
+  b.innerHTML=DEVS.length?`<div class="tw"><table><tr><th>الجهاز</th><th>المستخدم</th><th>الحالة</th><th>الإصدار</th><th></th></tr>${DEVS.map(d=>{
     const on=now-d.t<75000,me=!!(SYNC&&d.id===SYNC.dev);
-    return `<tr><td>${esc(d.n)}${me?' <span class="badge g">هذا الجهاز</span> <button class="btn sm" data-act="devRename" title="تسمية الجهاز">✏</button>':''}</td><td>${esc(d.u||'—')}</td><td>${on?'🟢 متصل الآن':'⚪ آخر ظهور '+ago(d.t)}</td><td>${esc(d.v||'—')}</td></tr>`}).join('')}</table></div><p class="muted" style="font-size:12px;margin:6px 0 0">الجهاز يُعتبر «متصل الآن» لو أرسل إشارة خلال آخر دقيقة وربع وهو مفتوح. الجهاز الذي لم يُحدَّث للنسخة الجديدة لا يظهر هنا.</p>`:'<div class="muted">لا توجد بيانات بعد… (تظهر الأجهزة بعد أن تفتح النسخة الجديدة عليها)</div>';
+    return `<tr><td>${esc(d.n)}${me?' <span class="badge g">هذا الجهاز</span> <button class="btn sm" data-act="devRename" title="تسمية الجهاز">✏</button>':''}</td><td>${esc(d.u||'—')}</td><td>${on?'🟢 متصل الآن':'⚪ آخر ظهور '+ago(d.t)}</td><td>${esc(d.v||'—')}</td><td>${me?'':`<button class="btn sm" data-act="devDel" data-id="${d.id}" title="إزالة الجهاز">🗑</button>`}</td></tr>`}).join('')}</table></div><p class="muted" style="font-size:12px;margin:6px 0 0">الجهاز يُعتبر «متصل الآن» لو أرسل إشارة خلال آخر دقيقة وربع وهو مفتوح. الجهاز الذي لم يُحدَّث للنسخة الجديدة لا يظهر هنا.</p>`:'<div class="muted">لا توجد بيانات بعد… (تظهر الأجهزة بعد أن تفتح النسخة الجديدة عليها)</div>';
 }
 setInterval(()=>devBeat(false),60000);
 setInterval(()=>{if($('#devBox')||$('#netBar'))devRefresh(false,10000)},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){devBeat(true);devRefresh(false,20000)}});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-act="devDel"]');if(!t)return;
+  if(secOn()&&!ME)return;
+  if(!can('cfg')){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
+  const id=t.dataset.id;if(!SYNC||!id)return;
+  if(id===SYNC.dev){toast('لا يمكن إزالة هذا الجهاز');return}
+  const d=(DEVS||[]).find(x=>x.id===id);
+  if(!confirm('إزالة الجهاز «'+(d?d.n:'')+'» من القائمة؟'+(d&&Date.now()-d.t<75000?'\n⚠ هذا الجهاز متصل الآن وسيظهر مرة أخرى إن بقي التطبيق مفتوحًا عليه.':'')))return;
+  try{await fb('/dev/'+id,'DELETE');DEVS=(DEVS||[]).filter(x=>x.id!==id);devDraw();logEv('إزالة جهاز: '+(d?d.n:''));toast('تمت إزالة الجهاز ✓')}catch(x){toast('تعذّرت الإزالة — تحقق من الاتصال')}
+});
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-act]');if(!t||t.dataset.act!=='devRename')return;
   if(!can('cfg')||!SYNC)return;
@@ -1840,20 +1856,17 @@ document.addEventListener('click',async e=>{
 var _lsync=0;
 function netInfo(){
   const on=navigator.onLine!==false,s=sStat?sStat.s:'off';
-  if(!on)return {c:'bad',t:'🔴 لا يوجد اتصال بالإنترنت',d:'تعمل على البيانات المحفوظة في جهازك، وستتزامن تلقائيًا عند عودة الاتصال.'};
-  if(!SYNC||!SYNC.on)return {c:'',t:'🟢 متصل بالإنترنت',d:'المزامنة غير مفعّلة على هذا الجهاز (بياناتك محفوظة عليه فقط).'};
-  if(s==='err'||s==='offline')return {c:'bad',t:'🔴 تعذّرت المزامنة',d:(sStat&&sStat.m)||'تحقق من الاتصال أو إعدادات المزامنة.'};
-  if(s==='busy'||s==='idle')return {c:'warn',t:'🟠 جارٍ المزامنة…',d:'يتم تحديث البيانات بين الأجهزة.'};
+  if(!on)return {c:'bad',l:'🔴 غير متصل',d:'لا يوجد اتصال بالإنترنت — تعمل على البيانات المحفوظة في جهازك وستتزامن عند عودة الاتصال.'};
+  if(!SYNC||!SYNC.on)return {c:'',l:'⚪ بدون مزامنة',d:'المزامنة غير مفعّلة على هذا الجهاز (بياناتك محفوظة عليه فقط).'};
+  if(s==='err'||s==='offline')return {c:'bad',l:'🔴 تعذّرت المزامنة',d:(sStat&&sStat.m)||'تحقق من الاتصال أو إعدادات المزامنة.'};
+  if(s==='busy'||s==='idle')return {c:'warn',l:'🟠 جارٍ المزامنة',d:'يتم تحديث البيانات بين الأجهزة.'};
   const t=_lsync?new Date(_lsync):null;
-  return {c:'ok',t:'🟢 متصل ومتزامن ✓',d:t?'آخر مزامنة '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'):'المزامنة تعمل.'};
+  return {c:'ok',l:'🟢 متزامن',d:t?'آخر مزامنة '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'):'المزامنة تعمل.'};
 }
 function netHtml(){
-  const i=netInfo();let dv='';
-  if(SYNC&&SYNC.on&&navigator.onLine!==false){
-    const all=DEVS||[],on=all.filter(d=>Date.now()-d.t<75000);
-    dv=`<div style="margin-top:8px">📱 الأجهزة المتصلة الآن: <b>${on.length}</b>${all.length>on.length?` <span class="muted">(من ${all.length} جهاز مسجّل)</span>`:''}</div><div class="ndev">${on.map(d=>`<span>🟢 ${esc(d.n)}${d.u?' • '+esc(d.u):''}${SYNC&&d.id===SYNC.dev?' (هذا الجهاز)':''}</span>`).join('')||'<span class="muted">—</span>'}</div>`;
-  }
-  return `<div id="netBar" class="netc ${i.c}"><div class="nt">${i.t}</div><div class="muted" style="font-size:12.5px">${esc(i.d)}</div>${dv}</div>`;
+  const i=netInfo(),role=(secOn()&&ME)?badgeRole(ME.role):'';
+  let tip=i.d;if(SYNC&&SYNC.on&&navigator.onLine!==false&&DEVS&&DEVS.length)tip+=' • الأجهزة المتصلة الآن: '+DEVS.filter(d=>Date.now()-d.t<75000).length;
+  return `<div id="netBar" class="nrow"><span class="nb ${i.c}" title="${esc(tip)}">${i.l}</span>${role}</div>`;
 }
 function netDraw(){const e=$('#netBar');if(e)e.outerHTML=netHtml()}
 window.addEventListener('online',()=>{setStat(sStat?sStat.s:'off',sStat&&sStat.m);netDraw();if(SYNC&&SYNC.on)syncNow()});
