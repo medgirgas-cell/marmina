@@ -198,6 +198,11 @@ body.locked header,body.locked nav,body.locked main{display:none}
 .nb.warn{background:rgba(224,168,0,.16);border-color:#e0a800;color:#8a6500}
 .nb.bad{background:rgba(192,57,43,.14);border-color:#c0392b;color:#c0392b}
 @media print{.nrow{display:none!important}}
+.chavs{display:inline-flex;align-items:center;margin-right:6px;vertical-align:middle}
+.chavs .av{width:20px!important;height:20px!important;font-size:10px!important;margin:0 0 0 -7px;border:2px solid #fff;box-sizing:content-box;background:#fff}
+.chavs .av:first-child{margin-left:0}
+.chmore{font-size:11px;margin-right:4px;font-weight:700}
+#whoami .av{margin:0 0 0 6px}
 </style>
 </head>
 <body>
@@ -393,9 +398,9 @@ function applyFlat(mf){
 function setStat(s,m){
   sStat={s,m:m||''};const c=$('#syncChip');if(!c)return;
   const tm=new Date();const hm=String(tm.getHours()).padStart(2,'0')+':'+String(tm.getMinutes()).padStart(2,'0');
-  c.textContent={off:'☁ المزامنة: غير مفعّلة',busy:'☁ جارٍ المزامنة…',ok:'☁ متزامن ✓ '+hm+((typeof DEVS!=='undefined'&&DEVS.length>1)?' • '+DEVS.length+' أجهزة':''),idle:'☁ المزامنة مفعّلة',offline:'☁ غير متصل',err:'☁ ⚠ خطأ في المزامنة'}[s]||'☁';
+  c.textContent={off:'☁ المزامنة: غير مفعّلة',busy:'☁ جارٍ المزامنة…',ok:'☁ متزامن ✓ '+hm+'',idle:'☁ المزامنة مفعّلة',offline:'☁ غير متصل',err:'☁ ⚠ خطأ في المزامنة'}[s]||'☁';
   const off=navigator.onLine===false;if(off)c.textContent='☁ غير متصل بالإنترنت';c.dataset.s=off?'offline':s;if(s==='ok')_lsync=Date.now();
-  c.title=m||'';netDraw();
+  c.title=m||'';netDraw();chipAv(c);
 }
 function syncErr(e){
   if(e&&e.name==='OperationError')return 'كلمة السر غير مطابقة لبيانات هذه الغرفة';
@@ -1147,7 +1152,7 @@ async function doLogin(){
 /* تطبيق الصلاحيات على الواجهة */
 function applyRoleUI(){
   const on=secOn(),w=$('#whoami'),lb=$('#lockBtn');
-  if(w)w.textContent=on&&ME?'👤 '+ME.name+' ('+ROLES[ME.role]+')':'';
+  if(w)w.innerHTML=on&&ME?av(ME,24)+esc(ME.name)+' ('+ROLES[ME.role]+')':'';
   if(lb)lb.style.display=on&&ME?'':'none';
   let css='';
   if(on){
@@ -1756,7 +1761,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.3.0',APP_DATE='2026-11-28';
+const APP_VER='3.3.1',APP_DATE='2026-11-28';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -1810,7 +1815,7 @@ async function devBeat(force){
   const n=Date.now();if(!force&&n-_dbeat<30000)return;_dbeat=n;
   try{
     if(!sKey)sKey=await mkKey(SYNC.pass,SYNC.room);
-    await fb('/dev/'+SYNC.dev,'PUT',await encO({n:devName(),u:ME?ME.name:'',t:Date.now(),v:APP_VER}));
+    await fb('/dev/'+SYNC.dev,'PUT',await encO({n:devName(),u:ME?ME.name:'',ui:ME?ME.id:'',t:Date.now(),v:APP_VER}));
   }catch(e){}
 }
 async function devRefresh(force,min){
@@ -1854,6 +1859,24 @@ document.addEventListener('click',async e=>{
 
 /* ---------- حالة الاتصال والأجهزة المتصلة على الشاشة الرئيسية (بالألوان) ---------- */
 var _lsync=0;
+/* صور المتصلين الآن على زر المزامنة بدل عدد الأجهزة */
+function chipPeople(){
+  if(!SYNC||!SYNC.on||navigator.onLine===false)return [];
+  const seen=new Set(),out=[];
+  (DEVS||[]).filter(d=>Date.now()-d.t<75000).forEach(d=>{
+    const us=db.users||[],u=us.find(x=>x.id===d.ui)||(d.u?us.find(x=>x.name===d.u):null),key=u?u.id:'d:'+d.id;
+    if(seen.has(key))return;seen.add(key);out.push(u||{name:d.u||'',dev:true});
+  });
+  return out;
+}
+function chipAv(c){
+  const L=chipPeople();if(!L.length||!c)return;
+  const sh=L.slice(0,4).map(u=>u.dev&&!u.name?'<span class="av" title="جهاز">📱</span>':av(u,20)).join('');
+  c.innerHTML=esc(c.textContent)+`<span class="chavs">${sh}${L.length>4?`<span class="chmore">+${L.length-4}</span>`:''}</span>`;
+  c.title=((c.title||'')+' • المتصلون الآن: '+L.map(u=>u.name||'جهاز').join('، ')).replace(/^ • /,'');
+}
+
+
 function netInfo(){
   const on=navigator.onLine!==false,s=sStat?sStat.s:'off';
   if(!on)return {c:'bad',l:'🔴 غير متصل',d:'لا يوجد اتصال بالإنترنت — تعمل على البيانات المحفوظة في جهازك وستتزامن عند عودة الاتصال.'};
