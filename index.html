@@ -249,7 +249,8 @@ function recordFu(sid,x){
   let rec=opens[0];
   db.fu=db.fu.filter(f=>!(f.open&&f.sid===sid&&f!==rec));
   const by=(typeof ME!=='undefined'&&ME)?{by:ME.id,byn:ME.name}:{};
-  const fields=Object.assign({open:false,done:false,kind:rec?'A':'P'},x,by);
+  const fields=Object.assign({open:false,done:false,kind:rec?'A':'P'},by,x);
+  if(x&&x.by&&typeof ME!=='undefined'&&ME&&x.by!==ME.id){fields.ob=ME.id;fields.obn=ME.name}
   if(rec)Object.assign(rec,fields);else{rec=Object.assign({id:uid(),sid},fields);db.fu.push(rec)}
   db.fu.forEach(f=>{if(f.sid===sid&&f.id!==rec.id&&!f.open&&f.next&&!f.done)f.done=true});
   return rec;
@@ -685,12 +686,12 @@ function vFu0(){
   const auto=`<div class="card"><h2>📞 مطلوب افتقادهم <span class="badge ${open.length?'r':'g'}">${open.length}</span></h2><p class="muted" style="margin-top:0">تظهر هنا تلقائيًا بمجرد تسجيل الغياب، وتختفي بعد تسجيل الافتقاد.</p>${open.length>1?`<div style="margin-bottom:10px"><button class="btn pri" data-act="gneed">📣 رسالة جماعية للمطلوب افتقادهم (${open.length})</button></div>`:''}
   ${open.length?open.map(f=>{const s=stu(f.sid),t=stats(f.sid);return `<div class="card" style="background:var(--in);margin-bottom:10px"><div class="row sp"><span><a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a> <span class="badge r">غاب ${fd(f.sess)}</span>${t.consec>=2?` <span class="badge r">${t.consec} غيابات متتالية</span>`:''}</span><span class="row">${contact(s)}</span></div>
   <div class="fg" style="margin-top:8px"><div><label>الطريقة</label><select id="fm-${f.id}"><option>اتصال</option><option>رسالة</option><option>زيارة</option></select></div><div><label>سبب الغياب / النتيجة</label><input id="fr-${f.id}" placeholder="مثلًا: كان تعبان / مسافر"></div><div><label>متابعة قادمة (اختياري)</label><input type="date" id="fn-${f.id}"></div></div>
-  <div class="row" style="margin-top:8px"><button class="btn pri sm" data-act="fuClose" data-id="${f.id}">تم الافتقاد ✓</button><button class="btn sm dng" data-act="fuDel" data-id="${f.id}">إزالة</button></div></div>`}).join(''):'<div class="empty">لا يوجد مطلوب افتقاده 👍</div>'}</div>`;
+  <div class="row" style="margin-top:8px"><button class="btn pri sm" data-act="fuClose" data-id="${f.id}">تم الافتقاد ✓</button>${secOn()&&can('cfg')?`<button class="btn sm" data-act="fuProxy" data-id="${f.sid}">✍ نيابةً عن خادم</button>`:''}<button class="btn sm dng" data-act="fuDel" data-id="${f.id}">إزالة</button></div></div>`}).join(''):'<div class="empty">لا يوجد مطلوب افتقاده 👍</div>'}</div>`;
   return auto+`<div class="card"><h2>تسجيل افتقاد يدوي</h2><div class="fg">
   <div><label>الشاب</label><select id="fuS">${opts}</select></div>
   <div><label>التاريخ</label><input type="date" id="fuD" value="${today()}"></div>
   <div><label>الطريقة</label><select id="fuM"><option>اتصال</option><option>رسالة</option><option>زيارة</option></select></div>
-  <div><label>موعد المتابعة القادمة (اختياري)</label><input type="date" id="fuN"></div></div>
+  <div><label>موعد المتابعة القادمة (اختياري)</label><input type="date" id="fuN"></div>${proxySel()}</div>
   <div class="f" style="margin-top:10px"><label>سبب الغياب / نتيجة التواصل</label><input id="fuR" style="width:100%"></div>
   <div class="f"><label>ملاحظات وخطوة قادمة</label><textarea id="fuT"></textarea></div>
   <button class="btn pri" data-act="fuSave">حفظ الافتقاد</button></div>
@@ -878,8 +879,9 @@ document.addEventListener('click',e=>{
     case 'fuNew':{closeM();state.tab='fu';render();const fs=$('#fuS');if(fs)fs.value=id;else{const c=$('#ac-'+id);if(c&&c.scrollIntoView)c.scrollIntoView()}window.scrollTo(0,0);break}
     case 'fuSave':{
       const sid=$('#fuS').value;if(!sid){toast('اختر الشاب');return}
-      recordFu(sid,{date:$('#fuD').value||today(),method:$('#fuM').value,result:$('#fuR').value.trim(),note:$('#fuT').value.trim(),next:$('#fuN').value});
-      save();render();toast('تم تسجيل الافتقاد');break}
+      const fx={date:$('#fuD').value||today(),method:$('#fuM').value,result:$('#fuR').value.trim(),note:$('#fuT').value.trim(),next:$('#fuN').value},px=$('#fuB')?$('#fuB').value:'';
+      if(px){if(!proxySave(sid,px,fx))break}else{recordFu(sid,fx);save()}
+      render();toast('تم تسجيل الافتقاد');break}
     case 'fuClose':{const f=db.fu.find(x=>x.id===id);if(f){recordFu(f.sid,{date:today(),method:$('#fm-'+id).value,result:$('#fr-'+id).value.trim(),note:'',next:$('#fn-'+id).value});save();render();toast('تم تسجيل الافتقاد ✓')}break}
     case 'fuDone':{const f=db.fu.find(x=>x.id===id);if(f){f.done=true;save();render()}break}
     case 'fuDel':if(confirm('حذف السجل؟')){db.fu=db.fu.filter(x=>x.id!==id);save();render()}break;
@@ -1070,7 +1072,7 @@ const ACT_PERM={
   allP:'att',clearAtt:'att',setAtt:'att',
   goFu:'fu',fuNew:'fu',fuSave:'fu',fuClose:'fu',fuDone:'fu',fuDel:'fuDel',
   gneed:'msg',gsel:'msg',gwho:'msg',gpreset:'msg',gwa:'msg',gnext:'msg',gsmsone:'msg',gsms:'msg',gsmslog:'msg',gsmsno:'msg',gcopym:'msg',gcopyn:'msg',greset:'msg',
-  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
+  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
   mergeG:'stu',ignG:'stu',unIgn:'stu',unIgnAll:'stu',dupMergeForm:'stu',dateMgr:'cfg',dateMove:'cfg',dateDel:'cfg',bgClear:'cfg',bgDef:'cfg',saveSet:'cfg',exp:'cfg',csvStu:'cfg',sample:'cfg',wipe:'cfg',
   syncRules:'cfg',syncGen:'cfg',syncConnect:'cfg',syncPaste:'cfg',syncCode:'cfg',syncOff:'cfg'};
 const DIS_ACT=new Set(['setAtt']);
@@ -1540,7 +1542,7 @@ function asgAdminCard(){
   const row=s=>{
     const d=asgDoneRec(s.id,ws),k=fuKind(s.id,ws);if(f==='pend'&&d)return '';if(f==='abs'&&k!=='A')return '';
     const as=!d&&k==='A'?absSess(s.id):null;
-    return `<div class="asr${k==='A'?' ka':''}"><div style="flex:1;min-width:150px">${d?'✅':'⏳'} <a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a> ${kindBadge(k)}${as?` <span class="muted" style="font-size:12px">غاب ${fd(as)}</span>`:''}<div class="muted" style="font-size:12px">${d?esc(d.method||'')+(d.result?' — '+esc(d.result):'')+' • '+fd(d.date)+(d.byn?' • '+esc(d.byn):''):'لم يُفتقد بعد'}</div></div>${latest?`<select data-asgmv="${s.id}">${opts((db.asg[ws]||{})[s.id])}</select>`:''}</div>`;
+    return `<div class="asr${k==='A'?' ka':''}"><div style="flex:1;min-width:150px">${d?'✅':'⏳'} <a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a> ${kindBadge(k)}${as?` <span class="muted" style="font-size:12px">غاب ${fd(as)}</span>`:''}<div class="muted" style="font-size:12px">${d?esc(d.method||'')+(d.result?' — '+esc(d.result):'')+' • '+fd(d.date)+(d.byn?' • '+esc(d.byn):'')+(d.obn&&d.obn!==d.byn?' <span class="muted">(سجّله '+esc(d.obn)+')</span>':''):'لم يُفتقد بعد'}</div></div>${(!d&&latest)?`<button class="btn sm" data-act="fuProxy" data-id="${s.id}" title="تسجيل نيابةً عن الخادم">✍ تسجيل</button>`:''}${latest?`<select data-asgmv="${s.id}">${opts((db.asg[ws]||{})[s.id])}</select>`:''}</div>`;
   };
   const ord=(L)=>L.slice().sort((x,y)=>((fuKind(y.id,ws)==='A')-(fuKind(x.id,ws)==='A'))||((!!asgDoneRec(x.id,ws))-(!!asgDoneRec(y.id,ws))));
   const blocks=Object.keys(st.by).filter(u=>st.by[u].length).map(u=>{
@@ -1772,7 +1774,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.4.0',APP_DATE='2026-11-28';
+const APP_VER='3.5.0',APP_DATE='2026-11-28';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2410,6 +2412,45 @@ document.addEventListener('click',e=>{
   if(a==='undoGo')undoApply(false);
   else if(a==='snapNow'){toast('جارٍ أخذ اللقطة…');snapTake(true).then(ok=>{toast(ok?'تم أخذ اللقطة ✓':'تعذر أخذ اللقطة — تحقق من الاتصال');snapRefresh()})}
   else snapRestore(t.dataset.k);
+});
+
+/* ---------- تسجيل الافتقاد نيابةً عن الخادم (لأمين المرحلة) ---------- */
+function proxyBy(uid){const u=uid?(db.users||[]).find(x=>x.id===uid&&x.on!==false):null;return u?{by:u.id,byn:u.name}:{}}
+function asgAssign(sid,uid){const ws=asgCur();if(!ws||!uid||!uActive(uid))return false;const m=db.asg[ws];if(!m||m[sid]===uid)return false;m[sid]=uid;return true}
+function proxySel(){
+  if(!secOn()||!can('cfg'))return '';const sv=asgServants();if(!sv.length)return '';
+  return `<div><label>نيابةً عن الخادم (اختياري)</label><select id="fuB"><option value="">— أنا —</option>${sv.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></div>`;
+}
+function proxySave(sid,uid,x){
+  const who=proxyBy(uid);if(!who.by)return false;
+  if(asgOn()){const cur=asgOwner(sid);
+    if(cur&&cur!==who.by&&!confirm('الاسم موزّع على «'+uName(cur)+'». سيُنقل إلى «'+who.byn+'» ويُحسب له. متابعة؟'))return false;
+    asgAssign(sid,who.by)}
+  recordFu(sid,Object.assign({},x,who));
+  logEv('تسجيل افتقاد نيابةً عن '+who.byn+': '+((stu(sid)||{}).name||''));
+  save();return true;
+}
+function proxyOpen(sid){
+  const s=stu(sid);if(!s)return;const owner=asgOwner(sid),sv=asgServants();
+  if(!sv.length){toast('أنشئ حسابات للخدام أولًا');return}
+  openM(`<div class="row sp"><h2 style="margin:0">✍ تسجيل افتقاد نيابةً عن الخادم</h2><button class="btn sm" data-act="closeM">✕</button></div>
+  <p style="margin:8px 0"><b>${esc(s.name)}</b> ${kindBadge(fuKind(sid,asgCur()))}</p>
+  <p class="muted" style="margin:0 0 8px">يُحسب الافتقاد للخادم المختار كأنه سجّله بنفسه، ويصير الاسم موزّعًا عليه في التوزيع الحالي.</p>
+  <div class="fg"><div><label>الخادم الذي قام بالافتقاد *</label><select id="pxU"><option value="">— اختر الخادم —</option>${sv.map(u=>`<option value="${u.id}" ${u.id===owner?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div>
+  <div><label>التاريخ</label><input type="date" id="pxD" value="${today()}"></div>
+  <div><label>الطريقة</label><select id="pxM"><option>اتصال</option><option>رسالة</option><option>زيارة</option></select></div>
+  <div><label>سبب الغياب / النتيجة</label><input id="pxR"></div>
+  <div><label>متابعة قادمة (اختياري)</label><input type="date" id="pxN"></div></div>
+  <div class="row" style="margin-top:12px"><button class="btn pri" data-act="fuProxySave" data-id="${sid}">حفظ</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id;
+  if(a!=='fuProxy'&&a!=='fuProxySave')return;
+  if(secOn()&&!ME)return;
+  if(!can('cfg')){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
+  if(a==='fuProxy'){proxyOpen(id);return}
+  const u=$('#pxU').value;if(!u){toast('اختر الخادم الذي قام بالافتقاد');return}
+  if(proxySave(id,u,{date:$('#pxD').value||today(),method:$('#pxM').value,result:$('#pxR').value.trim(),note:'',next:$('#pxN').value})){closeM();render();toast('تم التسجيل نيابةً عن الخادم ✓')}
 });
 
 applyBG();
