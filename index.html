@@ -9,8 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="شباب ثانوي">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=37">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=37">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=37">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--tx:#1d2433;--mu:#6b7385;--bd:#dde2ec;--pr:#1f3864;--pr2:#2f5597;--ok:#1e8e4e;--okb:#d6f2e1;--no:#c62828;--nob:#fde0e0;--wa:#f2a900;--wab:#fff0c4;--in:#eef2fb}
@@ -212,6 +213,7 @@ body.locked header,body.locked nav,body.locked main{display:none}
   <span class="sub" id="whoami"></span>
   <button class="btn sm" data-act="logout" id="lockBtn" style="display:none">🔒 خروج</button>
   <button class="btn sm" data-act="syncChip" id="syncChip">☁ المزامنة: غير مفعّلة</button>
+  <button class="btn sm" data-act="pwaInst" id="instBtn" style="display:none">📲 إضافة للشاشة الرئيسية</button>
   <button class="btn sm" data-act="theme" id="themeBtn">🌙 داكن</button>
 </header>
 <nav id="nav">
@@ -1775,7 +1777,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.6.0',APP_DATE='2026-11-28';
+const APP_VER='3.7.0',APP_DATE='2026-12-04';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -1805,8 +1807,27 @@ async function updApply(){
 function updAuto(){const n=Date.now();if(n-_uc<60000)return;_uc=n;updCheck(false)}
 setTimeout(updAuto,4000);setInterval(updAuto,15*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updAuto()});
+
+/* ---------- إضافة اختصار على الشاشة الرئيسية ---------- */
+let DIP=null;
+const isStandalone=()=>{try{return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function instUI(){const b=document.getElementById('instBtn');if(b)b.style.display=isStandalone()?'none':''}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DIP=e;instUI()});
+window.addEventListener('appinstalled',()=>{DIP=null;instUI();toast('تمت إضافة الاختصار ✓')});
+async function instGo(){
+  if(isStandalone()){toast('النظام مضاف بالفعل على الشاشة الرئيسية ✓');return}
+  if(DIP){const d=DIP;DIP=null;try{d.prompt();await d.userChoice}catch(e){}return}
+  const ios=isIOS();
+  const steps=ios
+    ?'<li>افتح الصفحة من متصفح <b>Safari</b>.</li><li>اضغط زر المشاركة <b>⬆️</b> أسفل الشاشة.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>اضغط <b>إضافة</b>.</li>'
+    :'<li>اضغط قائمة المتصفح <b>⋮</b> (أعلى الشاشة).</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> أو <b>«تثبيت التطبيق»</b>.</li><li>اضغط <b>إضافة / تثبيت</b>.</li>';
+  openM('<h2 style="margin-top:0">📲 إضافة اختصار على الشاشة الرئيسية</h2><ol style="padding-inline-start:20px;line-height:2">'+steps+'</ol><p class="muted" style="font-size:12px">الاختصار يعمل من رابط الموقع (https) فقط. ستظهر أيقونة النظام على الشاشة.</p><button class="btn" onclick="closeM()">إغلاق</button>');
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t&&t.dataset.act==='pwaInst')instGo()});
+instUI();
 function verCard(){
-  return `<div class="card"><h2 style="margin-top:0">ℹ️ إصدار النظام</h2><p class="muted" style="margin:0 0 8px">الإصدار <b>${APP_VER}</b> • ${APP_DATE}</p><button class="btn" data-act="chkUpd">🔄 البحث عن تحديث</button></div>`;
+  return `<div class="card"><h2 style="margin-top:0">ℹ️ إصدار النظام</h2><p class="muted" style="margin:0 0 8px">الإصدار <b>${APP_VER}</b> • ${APP_DATE}</p><button class="btn" data-act="chkUpd">🔄 البحث عن تحديث</button> <button class="btn pri" data-act="pwaInst">📲 إضافة اختصار على الشاشة الرئيسية</button></div>`;
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t||t.dataset.act!=='chkUpd')return;
