@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="شباب ثانوي">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="shortcut icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
@@ -191,6 +192,10 @@ body.locked header,body.locked nav,body.locked main{display:none}
 .plg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .rsel{display:flex;align-items:center;gap:6px}.rsel .av{margin:0}.rsel select{flex:1}
 .pli{margin:4px 0}
+.rchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.rchip .rx{border:0;background:transparent;color:var(--no);cursor:pointer;font:inherit;padding:0 4px;margin-right:4px}
+.plg select[data-pladd]{width:100%}
+.inst{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.inst img{width:44px;height:44px;border-radius:10px}
 @media(max-width:560px){.plg{grid-template-columns:1fr}}
 .nrow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .nb{display:inline-flex;align-items:center;border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
@@ -249,8 +254,7 @@ function recordFu(sid,x){
   let rec=opens[0];
   db.fu=db.fu.filter(f=>!(f.open&&f.sid===sid&&f!==rec));
   const by=(typeof ME!=='undefined'&&ME)?{by:ME.id,byn:ME.name}:{};
-  const fields=Object.assign({open:false,done:false,kind:rec?'A':'P'},by,x);
-  if(x&&x.by&&typeof ME!=='undefined'&&ME&&x.by!==ME.id){fields.ob=ME.id;fields.obn=ME.name}
+  const fields=Object.assign({open:false,done:false,kind:rec?'A':'P'},x,by);
   if(rec)Object.assign(rec,fields);else{rec=Object.assign({id:uid(),sid},fields);db.fu.push(rec)}
   db.fu.forEach(f=>{if(f.sid===sid&&f.id!==rec.id&&!f.open&&f.next&&!f.done)f.done=true});
   return rec;
@@ -600,7 +604,7 @@ const NOD='<div class="empty">لا توجد بيانات بعد</div>';
 const EVC=[['h','حفظ الترانيم','#2f5597'],['l','الألحان','#8e44ad'],['r','الاستجابة داخل الفصل','#16a085']];
 function rankList(rows,fn){return rows.length?rows.map((r,i)=>`<div class="rk"><span class="n">${i+1}</span>${fn(r)}</div>`).join(''):NOD}
 
-function vHome(){return netHtml()+absCard()+planCard()+riskCard()+bkBanner()+myFuBanner()+vHome0()}
+function vHome(){return installCard()+netHtml()+absCard()+planCard()+riskCard()+bkBanner()+myFuBanner()+vHome0()}
 function vHome0(){
   const ds=sessions(),n=db.students.length;
   const need=sorted().filter(s=>stats(s.id).need&&myScope(s.id));
@@ -686,12 +690,12 @@ function vFu0(){
   const auto=`<div class="card"><h2>📞 مطلوب افتقادهم <span class="badge ${open.length?'r':'g'}">${open.length}</span></h2><p class="muted" style="margin-top:0">تظهر هنا تلقائيًا بمجرد تسجيل الغياب، وتختفي بعد تسجيل الافتقاد.</p>${open.length>1?`<div style="margin-bottom:10px"><button class="btn pri" data-act="gneed">📣 رسالة جماعية للمطلوب افتقادهم (${open.length})</button></div>`:''}
   ${open.length?open.map(f=>{const s=stu(f.sid),t=stats(f.sid);return `<div class="card" style="background:var(--in);margin-bottom:10px"><div class="row sp"><span><a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a> <span class="badge r">غاب ${fd(f.sess)}</span>${t.consec>=2?` <span class="badge r">${t.consec} غيابات متتالية</span>`:''}</span><span class="row">${contact(s)}</span></div>
   <div class="fg" style="margin-top:8px"><div><label>الطريقة</label><select id="fm-${f.id}"><option>اتصال</option><option>رسالة</option><option>زيارة</option></select></div><div><label>سبب الغياب / النتيجة</label><input id="fr-${f.id}" placeholder="مثلًا: كان تعبان / مسافر"></div><div><label>متابعة قادمة (اختياري)</label><input type="date" id="fn-${f.id}"></div></div>
-  <div class="row" style="margin-top:8px"><button class="btn pri sm" data-act="fuClose" data-id="${f.id}">تم الافتقاد ✓</button>${secOn()&&can('cfg')?`<button class="btn sm" data-act="fuProxy" data-id="${f.sid}">✍ نيابةً عن خادم</button>`:''}<button class="btn sm dng" data-act="fuDel" data-id="${f.id}">إزالة</button></div></div>`}).join(''):'<div class="empty">لا يوجد مطلوب افتقاده 👍</div>'}</div>`;
+  <div class="row" style="margin-top:8px"><button class="btn pri sm" data-act="fuClose" data-id="${f.id}">تم الافتقاد ✓</button><button class="btn sm dng" data-act="fuDel" data-id="${f.id}">إزالة</button></div></div>`}).join(''):'<div class="empty">لا يوجد مطلوب افتقاده 👍</div>'}</div>`;
   return auto+`<div class="card"><h2>تسجيل افتقاد يدوي</h2><div class="fg">
   <div><label>الشاب</label><select id="fuS">${opts}</select></div>
   <div><label>التاريخ</label><input type="date" id="fuD" value="${today()}"></div>
   <div><label>الطريقة</label><select id="fuM"><option>اتصال</option><option>رسالة</option><option>زيارة</option></select></div>
-  <div><label>موعد المتابعة القادمة (اختياري)</label><input type="date" id="fuN"></div>${proxySel()}</div>
+  <div><label>موعد المتابعة القادمة (اختياري)</label><input type="date" id="fuN"></div></div>
   <div class="f" style="margin-top:10px"><label>سبب الغياب / نتيجة التواصل</label><input id="fuR" style="width:100%"></div>
   <div class="f"><label>ملاحظات وخطوة قادمة</label><textarea id="fuT"></textarea></div>
   <button class="btn pri" data-act="fuSave">حفظ الافتقاد</button></div>
@@ -879,9 +883,8 @@ document.addEventListener('click',e=>{
     case 'fuNew':{closeM();state.tab='fu';render();const fs=$('#fuS');if(fs)fs.value=id;else{const c=$('#ac-'+id);if(c&&c.scrollIntoView)c.scrollIntoView()}window.scrollTo(0,0);break}
     case 'fuSave':{
       const sid=$('#fuS').value;if(!sid){toast('اختر الشاب');return}
-      const fx={date:$('#fuD').value||today(),method:$('#fuM').value,result:$('#fuR').value.trim(),note:$('#fuT').value.trim(),next:$('#fuN').value},px=$('#fuB')?$('#fuB').value:'';
-      if(px){if(!proxySave(sid,px,fx))break}else{recordFu(sid,fx);save()}
-      render();toast('تم تسجيل الافتقاد');break}
+      recordFu(sid,{date:$('#fuD').value||today(),method:$('#fuM').value,result:$('#fuR').value.trim(),note:$('#fuT').value.trim(),next:$('#fuN').value});
+      save();render();toast('تم تسجيل الافتقاد');break}
     case 'fuClose':{const f=db.fu.find(x=>x.id===id);if(f){recordFu(f.sid,{date:today(),method:$('#fm-'+id).value,result:$('#fr-'+id).value.trim(),note:'',next:$('#fn-'+id).value});save();render();toast('تم تسجيل الافتقاد ✓')}break}
     case 'fuDone':{const f=db.fu.find(x=>x.id===id);if(f){f.done=true;save();render()}break}
     case 'fuDel':if(confirm('حذف السجل؟')){db.fu=db.fu.filter(x=>x.id!==id);save();render()}break;
@@ -1072,7 +1075,7 @@ const ACT_PERM={
   allP:'att',clearAtt:'att',setAtt:'att',
   goFu:'fu',fuNew:'fu',fuSave:'fu',fuClose:'fu',fuDone:'fu',fuDel:'fuDel',
   gneed:'msg',gsel:'msg',gwho:'msg',gpreset:'msg',gwa:'msg',gnext:'msg',gsmsone:'msg',gsms:'msg',gsmslog:'msg',gsmsno:'msg',gcopym:'msg',gcopyn:'msg',greset:'msg',
-  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
+  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
   mergeG:'stu',ignG:'stu',unIgn:'stu',unIgnAll:'stu',dupMergeForm:'stu',dateMgr:'cfg',dateMove:'cfg',dateDel:'cfg',bgClear:'cfg',bgDef:'cfg',saveSet:'cfg',exp:'cfg',csvStu:'cfg',sample:'cfg',wipe:'cfg',
   syncRules:'cfg',syncGen:'cfg',syncConnect:'cfg',syncPaste:'cfg',syncCode:'cfg',syncOff:'cfg'};
 const DIS_ACT=new Set(['setAtt']);
@@ -1182,8 +1185,8 @@ function applyRoleUI(){
 /* واجهة الإعدادات: الحماية والمستخدمون */
 const badgeRole=r=>`<span class="badge" style="background:var(--in);color:var(--pr2)">${ROLES[r]||esc(r)}</span>`;
 function vSet(){
-  if(!secOn())return secOffCard()+vSetAdmin()+remSetCard()+pmSetCard()+safeCards()+verCard();
-  return accountCard()+(can('cfg')?usersCard()+vSetAdmin()+remSetCard()+pmSetCard()+safeCards()+logCard():'')+verCard();
+  if(!secOn())return instSetCard()+secOffCard()+vSetAdmin()+remSetCard()+pmSetCard()+safeCards()+verCard();
+  return instSetCard()+accountCard()+(can('cfg')?usersCard()+vSetAdmin()+remSetCard()+pmSetCard()+safeCards()+logCard():'')+verCard();
 }
 function secOffCard(){
   return `<div class="card"><h2>🔐 الحماية والمستخدمون</h2>
@@ -1542,7 +1545,7 @@ function asgAdminCard(){
   const row=s=>{
     const d=asgDoneRec(s.id,ws),k=fuKind(s.id,ws);if(f==='pend'&&d)return '';if(f==='abs'&&k!=='A')return '';
     const as=!d&&k==='A'?absSess(s.id):null;
-    return `<div class="asr${k==='A'?' ka':''}"><div style="flex:1;min-width:150px">${d?'✅':'⏳'} <a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a> ${kindBadge(k)}${as?` <span class="muted" style="font-size:12px">غاب ${fd(as)}</span>`:''}<div class="muted" style="font-size:12px">${d?esc(d.method||'')+(d.result?' — '+esc(d.result):'')+' • '+fd(d.date)+(d.byn?' • '+esc(d.byn):'')+(d.obn&&d.obn!==d.byn?' <span class="muted">(سجّله '+esc(d.obn)+')</span>':''):'لم يُفتقد بعد'}</div></div>${(!d&&latest)?`<button class="btn sm" data-act="fuProxy" data-id="${s.id}" title="تسجيل نيابةً عن الخادم">✍ تسجيل</button>`:''}${latest?`<select data-asgmv="${s.id}">${opts((db.asg[ws]||{})[s.id])}</select>`:''}</div>`;
+    return `<div class="asr${k==='A'?' ka':''}"><div style="flex:1;min-width:150px">${d?'✅':'⏳'} <a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a> ${kindBadge(k)}${as?` <span class="muted" style="font-size:12px">غاب ${fd(as)}</span>`:''}<div class="muted" style="font-size:12px">${d?esc(d.method||'')+(d.result?' — '+esc(d.result):'')+' • '+fd(d.date)+(d.byn?' • '+esc(d.byn):''):'لم يُفتقد بعد'}</div></div>${latest?`<select data-asgmv="${s.id}">${opts((db.asg[ws]||{})[s.id])}</select>`:''}</div>`;
   };
   const ord=(L)=>L.slice().sort((x,y)=>((fuKind(y.id,ws)==='A')-(fuKind(x.id,ws)==='A'))||((!!asgDoneRec(x.id,ws))-(!!asgDoneRec(y.id,ws))));
   const blocks=Object.keys(st.by).filter(u=>st.by[u].length).map(u=>{
@@ -1774,7 +1777,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.5.0',APP_DATE='2026-11-28';
+const APP_VER='3.4.0',APP_DATE='2026-11-28';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2225,16 +2228,26 @@ const planOf=d=>(db.plan&&db.plan[d])||{};
 const occTag=d=>{const o=copticEvents(d);return (o.feast?`<span class="badge" style="background:#fff4d6;color:#8a5a00">🎉 ${esc(o.feast)}</span> `:'')+(o.fast?`<span class="badge y">🔸 ${esc(o.fast)}</span>`:'')};
 const avId=(id,z)=>{const u=id?(db.users||[]).find(x=>x.id===id):null;return u?av(u,z):''};
 function respChip(id,z){const u=id?(db.users||[]).find(x=>x.id===id):null;return u?`<span class="rchip">${av(u,z||24)}${esc(u.name)}</span>`:''}
-function planItem(ic,lab,txt,rid){
-  if(!txt&&!rid)return '';
-  return `<div class="pli">${ic} <b>${lab}:</b> ${txt?esc(txt):'<span class="muted">—</span>'} ${respChip(rid)}</div>`;
+/* أنشطة الخطة: النص + قائمة المسؤولين (أكثر من خادم لكل نشاط) */
+const PL_ACTS=[['o','ro','🌟','الفقرة الافتتاحية','مثلًا: قصة قصيرة / لعبة / تأمل'],['h','rh','🎵','الترانيم','أسماء الترانيم بالترتيب'],['t','r','📖','الدرس / الموضوع','موضوع الدرس'],['a','ra','🎨','عمل فني','مثلًا: رسم / أشغال يدوية / تلوين'],['i','ri','💡','ابتكار','فكرة أو مسابقة أو نشاط مبتكر'],['v','rv','🎬','كليب فيديو','اسم الكليب أو رابطه']];
+const PL_RK=PL_ACTS.map(x=>x[1]);
+const rids=(p,k)=>{const v=p&&p[k];return Array.isArray(v)?v.filter(Boolean):(v?[v]:[])};
+const respChips=ids=>ids.map(id=>respChip(id)).filter(Boolean).join(' ');
+function planItem(ic,lab,txt,ids){
+  ids=Array.isArray(ids)?ids:(ids?[ids]:[]);
+  if(!txt&&!ids.length)return '';
+  return `<div class="pli">${ic} <b>${lab}:</b> ${txt?esc(txt):'<span class="muted">—</span>'} ${respChips(ids)}</div>`;
 }
-const planMine=p=>!!(ME&&[p.r,p.ro,p.rh].includes(ME.id));
+const planItems=p=>PL_ACTS.map(a=>planItem(a[2],a[3].split(' / ')[0],p[a[0]],rids(p,a[1]))).join('');
+const planAny=p=>PL_ACTS.some(a=>p[a[0]]||rids(p,a[1]).length);
+const planMine=p=>!!(ME&&PL_RK.some(k=>rids(p,k).includes(ME.id)));
 function planRow(d,edit){
   const p=planOf(d),o=copticEvents(d),dt=dOf(d),sv=asgServants();
-  const grp=(ic,lab,kt,kr,ph)=>`<div class="plg"><div><label>${ic} ${lab}</label><input data-pl="${kt}" data-d="${d}" value="${esc(p[kt]||'')}" placeholder="${ph}"></div><div><label>المسؤول</label><div class="rsel">${avId(p[kr],28)}<select data-pl="${kr}" data-d="${d}"><option value="">— اختر الخادم —</option>${sv.map(u=>`<option value="${u.id}" ${p[kr]===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div></div></div>`;
-  const body=edit?grp('🌟','الفقرة الافتتاحية','o','ro','مثلًا: قصة قصيرة / لعبة / تأمل')+grp('🎵','الترانيم','h','rh','أسماء الترانيم بالترتيب')+grp('📖','الدرس / الموضوع','t','r','موضوع الدرس')+`<div><label>ملاحظات / احتياجات الاجتماع</label><input data-pl="n" data-d="${d}" value="${esc(p.n||'')}" placeholder="أدوات، ضيف…"></div>`
-   :(planItem('🌟','الافتتاحية',p.o,p.ro)+planItem('🎵','الترانيم',p.h,p.rh)+planItem('📖','الدرس',p.t,p.r)||'<span class="muted">لم يُحدَّد البرنامج بعد</span>')+(p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:'');
+  const grp=a=>{const [kt,kr,ic,lab,ph]=a,cur=rids(p,kr),rest=sv.filter(u=>!cur.includes(u.id));
+    const chips=cur.map(id=>{const u=(db.users||[]).find(x=>x.id===id);return u?`<span class="rchip">${av(u,24)}${esc(u.name)} <button type="button" class="rx" data-plrm="${kr}" data-d="${d}" data-id="${id}" title="إزالة">✕</button></span>`:''}).join(' ');
+    return `<div class="plg"><div><label>${ic} ${lab}</label><input data-pl="${kt}" data-d="${d}" value="${esc(p[kt]||'')}" placeholder="${ph}"></div><div><label>المسؤولون</label><div class="rchips">${chips}</div><select data-pladd="${kr}" data-d="${d}"><option value="">${cur.length?'+ إضافة خادم آخر':'— اختر الخادم —'}</option>${rest.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></div></div>`};
+  const body=edit?PL_ACTS.map(grp).join('')+`<div><label>ملاحظات / احتياجات الاجتماع</label><input data-pl="n" data-d="${d}" value="${esc(p.n||'')}" placeholder="أدوات، ضيف…"></div>`
+   :(planItems(p)||'<span class="muted">لم يُحدَّد البرنامج بعد</span>')+(p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:'');
   const mine=planMine(p)?' <span class="badge r">عليك أنت</span>':'';
   return `<div class="card" style="margin:8px 0"><div class="row sp"><b>${WD_AR[dt.getDay()]} ${fd(d)}</b><span class="muted">${esc(o.coptic)}</span></div><div style="margin:4px 0">${occTag(d)}${mine}</div>${body}</div>`;
 }
@@ -2247,9 +2260,9 @@ function vPlan(){
 }
 function planCard(){
   const d=meetDates(0,1)[0],p=planOf(d),o=copticEvents(d);
-  if(!p.t&&!p.r&&!p.h&&!p.rh&&!p.o&&!p.ro&&!o.feast&&!o.fast)return '';
+  if(!planAny(p)&&!o.feast&&!o.fast)return '';
   const mine=planMine(p);
-  return `<div class="card${mine?' ka':''}" style="margin-bottom:12px"><b>📅 الاجتماع القادم: ${WD_AR[dOf(d).getDay()]} ${fd(d)}</b>${mine?' <span class="badge r">عليك أنت</span>':''}<div class="muted" style="font-size:12.5px">${esc(o.coptic)}</div><div style="margin:4px 0">${occTag(d)}</div>${planItem('🌟','الافتتاحية',p.o,p.ro)}${planItem('🎵','الترانيم',p.h,p.rh)}${planItem('📖','الدرس',p.t,p.r)}${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
+  return `<div class="card${mine?' ka':''}" style="margin-bottom:12px"><b>📅 الاجتماع القادم: ${WD_AR[dOf(d).getDay()]} ${fd(d)}</b>${mine?' <span class="badge r">عليك أنت</span>':''}<div class="muted" style="font-size:12.5px">${esc(o.coptic)}</div><div style="margin:4px 0">${occTag(d)}</div>${planItems(p)}${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
 }
 var UPH='';
 function setUserFormPhoto(u){UPH=u;const e=$('#uPhPrev');if(e)e.innerHTML=av({photo:u,name:($('#uN')||{}).value||'؟'},44)}
@@ -2261,7 +2274,17 @@ document.addEventListener('change',e=>{
     if(!can('cfg'))return;const d=t.dataset.d,k=t.dataset.pl,v=t.value.trim();
     db.plan=db.plan||{};const p=db.plan[d]=db.plan[d]||{};if(v)p[k]=v;else delete p[k];
     if(!Object.keys(p).length)delete db.plan[d];save();
+  }else if(t.dataset&&t.dataset.pladd){
+    if(!can('cfg')||!t.value)return;const d=t.dataset.d,k=t.dataset.pladd;
+    db.plan=db.plan||{};const p=db.plan[d]=db.plan[d]||{};const cur=rids(p,k);if(!cur.includes(t.value))cur.push(t.value);p[k]=cur;save();render();
   }else if(t.id==='meetDayS'&&can('cfg')){db.settings.meetDay=+t.value;save();render()}
+});
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-plrm]');if(!t||!can('cfg'))return;
+  const d=t.dataset.d,k=t.dataset.plrm,p=(db.plan||{})[d];if(!p)return;
+  const cur=rids(p,k).filter(x=>x!==t.dataset.id);if(cur.length)p[k]=cur;else delete p[k];
+  if(!Object.keys(p).length)delete db.plan[d];save();render();
 });
 
 /* شهادات التقدير */
@@ -2304,6 +2327,35 @@ document.addEventListener('click',e=>{
   if(a==='certOpen')certOpen();else certGo();
 });
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='cTh'||t.id==='cMin')certList()});
+
+
+/* ---------- تثبيت التطبيق على شاشة الموبايل ---------- */
+var DEFP=null;
+const isStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFP=e;try{render()}catch(_){}});
+window.addEventListener('appinstalled',()=>{DEFP=null;try{localStorage.setItem('ytInstDone','1')}catch(_){};try{render()}catch(_){}toast('تم التثبيت ✓')});
+function installCard(){
+  if(isStandalone())return '';
+  let hide=false;try{hide=localStorage.getItem('ytInstHide')==='1'}catch(_){}
+  if(hide)return '';
+  return `<div class="card inst"><img src="apple-touch-icon.png" alt=""><div style="flex:1;min-width:150px"><b>📲 ضيف النظام على شاشة الموبايل</b><div class="muted" style="font-size:12.5px">يفتح زي أي تطبيق وبشكل أسرع.</div></div><button class="btn pri" data-act="instGo">إضافة الأيقونة</button><button class="btn sm" data-act="instHide" title="إخفاء">✕</button></div>`;
+}
+function instSetCard(){
+  if(isStandalone())return '';
+  return `<div class="card inst"><img src="apple-touch-icon.png" alt=""><div style="flex:1"><b>📲 أيقونة على شاشة الموبايل</b><div class="muted" style="font-size:12.5px">ثبّت النظام ليفتح كتطبيق.</div></div><button class="btn pri" data-act="instGo">إضافة الأيقونة</button></div>`;
+}
+function instGo(){
+  if(DEFP){DEFP.prompt();DEFP.userChoice&&DEFP.userChoice.then(()=>{DEFP=null;render()});return}
+  const how=isIOS()?'في Safari اضغط زر المشاركة <b>⬆️</b> ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.'
+    :'من قائمة المتصفح <b>⋮</b> اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.'+(location.protocol!=='https:'?'<br><span class="muted">ملحوظة: التثبيت يحتاج فتح الرابط بـ https.</span>':'');
+  openM(`<div class="row sp"><h2 style="margin:0">📲 إضافة أيقونة للموبايل</h2><button class="btn sm" data-act="closeM">✕</button></div><p style="margin-top:10px">${how}</p><button class="btn" data-act="closeM">تمام</button>`);
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
+  if(a==='instGo')instGo();
+  else if(a==='instHide'){try{localStorage.setItem('ytInstHide','1')}catch(_){}render()}
+});
 
 /* ---------- التراجع عن العمليات الكبيرة ---------- */
 var UNDO=null;
@@ -2412,45 +2464,6 @@ document.addEventListener('click',e=>{
   if(a==='undoGo')undoApply(false);
   else if(a==='snapNow'){toast('جارٍ أخذ اللقطة…');snapTake(true).then(ok=>{toast(ok?'تم أخذ اللقطة ✓':'تعذر أخذ اللقطة — تحقق من الاتصال');snapRefresh()})}
   else snapRestore(t.dataset.k);
-});
-
-/* ---------- تسجيل الافتقاد نيابةً عن الخادم (لأمين المرحلة) ---------- */
-function proxyBy(uid){const u=uid?(db.users||[]).find(x=>x.id===uid&&x.on!==false):null;return u?{by:u.id,byn:u.name}:{}}
-function asgAssign(sid,uid){const ws=asgCur();if(!ws||!uid||!uActive(uid))return false;const m=db.asg[ws];if(!m||m[sid]===uid)return false;m[sid]=uid;return true}
-function proxySel(){
-  if(!secOn()||!can('cfg'))return '';const sv=asgServants();if(!sv.length)return '';
-  return `<div><label>نيابةً عن الخادم (اختياري)</label><select id="fuB"><option value="">— أنا —</option>${sv.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></div>`;
-}
-function proxySave(sid,uid,x){
-  const who=proxyBy(uid);if(!who.by)return false;
-  if(asgOn()){const cur=asgOwner(sid);
-    if(cur&&cur!==who.by&&!confirm('الاسم موزّع على «'+uName(cur)+'». سيُنقل إلى «'+who.byn+'» ويُحسب له. متابعة؟'))return false;
-    asgAssign(sid,who.by)}
-  recordFu(sid,Object.assign({},x,who));
-  logEv('تسجيل افتقاد نيابةً عن '+who.byn+': '+((stu(sid)||{}).name||''));
-  save();return true;
-}
-function proxyOpen(sid){
-  const s=stu(sid);if(!s)return;const owner=asgOwner(sid),sv=asgServants();
-  if(!sv.length){toast('أنشئ حسابات للخدام أولًا');return}
-  openM(`<div class="row sp"><h2 style="margin:0">✍ تسجيل افتقاد نيابةً عن الخادم</h2><button class="btn sm" data-act="closeM">✕</button></div>
-  <p style="margin:8px 0"><b>${esc(s.name)}</b> ${kindBadge(fuKind(sid,asgCur()))}</p>
-  <p class="muted" style="margin:0 0 8px">يُحسب الافتقاد للخادم المختار كأنه سجّله بنفسه، ويصير الاسم موزّعًا عليه في التوزيع الحالي.</p>
-  <div class="fg"><div><label>الخادم الذي قام بالافتقاد *</label><select id="pxU"><option value="">— اختر الخادم —</option>${sv.map(u=>`<option value="${u.id}" ${u.id===owner?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div>
-  <div><label>التاريخ</label><input type="date" id="pxD" value="${today()}"></div>
-  <div><label>الطريقة</label><select id="pxM"><option>اتصال</option><option>رسالة</option><option>زيارة</option></select></div>
-  <div><label>سبب الغياب / النتيجة</label><input id="pxR"></div>
-  <div><label>متابعة قادمة (اختياري)</label><input type="date" id="pxN"></div></div>
-  <div class="row" style="margin-top:12px"><button class="btn pri" data-act="fuProxySave" data-id="${sid}">حفظ</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
-}
-document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id;
-  if(a!=='fuProxy'&&a!=='fuProxySave')return;
-  if(secOn()&&!ME)return;
-  if(!can('cfg')){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
-  if(a==='fuProxy'){proxyOpen(id);return}
-  const u=$('#pxU').value;if(!u){toast('اختر الخادم الذي قام بالافتقاد');return}
-  if(proxySave(id,u,{date:$('#pxD').value||today(),method:$('#pxM').value,result:$('#pxR').value.trim(),note:'',next:$('#pxN').value})){closeM();render();toast('تم التسجيل نيابةً عن الخادم ✓')}
 });
 
 applyBG();
