@@ -366,7 +366,7 @@ function flat(d){
   Object.keys(d.plan||{}).forEach(k=>m['p:'+k]=JSON.stringify(d.plan[k]));
   if(d.bg){['page','head'].forEach(k=>{if(d.bg[k]!==undefined)m['b:'+k]=d.bg[k]===''?'none':d.bg[k]});if(d.bg.op!=null)m['b:op']=String(d.bg.op)}
   Object.keys(d.asg||{}).forEach(ws=>Object.keys(d.asg[ws]).forEach(id=>m['g:'+ws+':'+id]=d.asg[ws][id]));
-  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
+  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
   return m;
 }
 function unflat(m){
@@ -1778,7 +1778,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.7.0',APP_DATE='2026-11-28';
+const APP_VER='3.8.0',APP_DATE='2026-12-05';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2238,21 +2238,27 @@ const PL_ACTS=[
  {t:'a',r:'ra',ic:'🎨',lab:'عمل فني',ph:'فكرة العمل الفني'},
  {t:'i',r:'ri',ic:'💡',lab:'ابتكار',ph:'فكرة الابتكار / النشاط الإبداعي'}];
 const planResp=(p,a)=>[p[a.r],p[a.r+'2']].filter(Boolean);
+const plMax=()=>Math.max(1,Math.min(PL_ACTS.length,+db.settings.plMax||3));
+const plFix=()=>{const f=db.settings.plFix;return Array.isArray(f)?f.filter(t=>PL_ACTS.some(a=>a.t===t)):['h']};
+const plHas=(p,a)=>!!(p[a.t]||planResp(p,a).length||(a.link&&p[a.link]));
+const plActs=p=>p.s?PL_ACTS.filter(a=>p.s.includes(a.t)):PL_ACTS.filter(a=>plFix().includes(a.t)||plHas(p,a));
 function planItem(a,p){
   const txt=p[a.t],rs=planResp(p,a),lk=a.link?p[a.link]:'';
   if(!txt&&!rs.length&&!lk)return '';
   const link=lk&&/^https?:\/\//i.test(lk)?` <a href="${esc(lk)}" target="_blank" rel="noopener">▶ فتح الفيديو</a>`:'';
   return `<div class="pli">${a.ic} <b>${a.lab}:</b> ${txt?esc(txt):'<span class="muted">—</span>'}${link} ${rs.map(id=>respChip(id)).join(' ')}</div>`;
 }
-const planMine=p=>!!(ME&&PL_ACTS.some(a=>planResp(p,a).includes(ME.id)));
+const planMine=p=>!!(ME&&plActs(p).some(a=>planResp(p,a).includes(ME.id)));
 function planRow(d,edit){
   const p=planOf(d),o=copticEvents(d),dt=dOf(d),sv=asgServants();
   const sel=(k,lab)=>`<div><label>${lab}</label><div class="rsel">${avId(p[k],26)}<select data-pl="${k}" data-d="${d}"><option value="">— اختر —</option>${sv.map(u=>`<option value="${u.id}" ${p[k]===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div></div>`;
   const grp=a=>`<div class="plg3"><div style="grid-column:1/-1"><label>${a.ic} ${a.lab}</label><input data-pl="${a.t}" data-d="${d}" value="${esc(p[a.t]||'')}" placeholder="${a.ph}"></div>${a.link?`<div style="grid-column:1/-1"><label>🔗 رابط الفيديو (اختياري)</label><input data-pl="${a.link}" data-d="${d}" dir="ltr" value="${esc(p[a.link]||'')}" placeholder="https://..."></div>`:''}${sel(a.r,'المسؤول الأول')}${sel(a.r+'2','المسؤول الثاني')}</div>`;
-  const body=edit?PL_ACTS.map(grp).join('')+`<div><label>ملاحظات / احتياجات الاجتماع</label><input data-pl="n" data-d="${d}" value="${esc(p.n||'')}" placeholder="أدوات، ضيف…"></div>`
-   :(PL_ACTS.map(a=>planItem(a,p)).join('')||'<span class="muted">لم يُحدَّد البرنامج بعد</span>')+(p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:'');
+  const AC=plActs(p),mx=plMax(),fx=plFix();
+  const pick=edit?`<div style="margin:6px 0"><label>🗂 فقرات هذا الاجتماع (بحد أقصى ${mx})</label><div class="row" style="gap:6px 12px">${PL_ACTS.map(a=>`<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" data-pls="${a.t}" data-d="${d}" ${AC.includes(a)?'checked':''} ${fx.includes(a.t)?'disabled':''}> ${a.ic} ${a.lab}${fx.includes(a.t)?' 📌':''}</label>`).join('')}</div></div>`:'';
+  const body=edit?pick+AC.map(grp).join('')+`<div><label>ملاحظات / احتياجات الاجتماع</label><input data-pl="n" data-d="${d}" value="${esc(p.n||'')}" placeholder="أدوات، ضيف…"></div>`
+   :(AC.map(a=>planItem(a,p)).join('')||'<span class="muted">لم يُحدَّد البرنامج بعد</span>')+(p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:'');
   const mine=planMine(p)?' <span class="badge r">عليك أنت</span>':'';
-  const ab=p.x||[],clash=PL_ACTS.some(a=>planResp(p,a).some(id=>ab.includes(id)));
+  const ab=p.x||[],clash=AC.some(a=>planResp(p,a).some(id=>ab.includes(id)));
   const absUi=edit?`<div style="margin:6px 0"><label>🚫 غائب / مشغول في هذا الاجتماع (لا يدخل في التوزيع التلقائي)</label><div class="row" style="gap:6px 12px">${sv.map(u=>`<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" data-plx="${u.id}" data-d="${d}" ${ab.includes(u.id)?'checked':''}> ${esc(u.name)}</label>`).join('')}</div>${clash?'<div class="badge r" style="margin-top:4px">⚠ يوجد مسؤول مُسجَّل غائبًا — أعد التوزيع أو غيّره يدويًا</div>':''}</div>`:'';
   return `<div class="card" style="margin:8px 0"><div class="row sp"><b>${WD_AR[dt.getDay()]} ${fd(d)}</b><span class="muted">${esc(o.coptic)}</span></div><div style="margin:4px 0">${occTag(d)}${mine}</div>${absUi}${body}</div>`;
 }
@@ -2265,9 +2271,9 @@ function vPlan(){
 }
 function planCard(){
   const d=meetDates(0,1)[0],p=planOf(d),o=copticEvents(d);
-  if(PL_ACTS.every(a=>!p[a.t]&&!planResp(p,a).length&&!(a.link&&p[a.link]))&&!o.feast&&!o.fast)return '';
+  if(plActs(p).every(a=>!plHas(p,a))&&!o.feast&&!o.fast)return '';
   const mine=planMine(p);
-  return `<div class="card${mine?' ka':''}" style="margin-bottom:12px"><b>📅 الاجتماع القادم: ${WD_AR[dOf(d).getDay()]} ${fd(d)}</b>${mine?' <span class="badge r">عليك أنت</span>':''}<div class="muted" style="font-size:12.5px">${esc(o.coptic)}</div><div style="margin:4px 0">${occTag(d)}</div>${PL_ACTS.map(a=>planItem(a,p)).join('')}${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
+  return `<div class="card${mine?' ka':''}" style="margin-bottom:12px"><b>📅 الاجتماع القادم: ${WD_AR[dOf(d).getDay()]} ${fd(d)}</b>${mine?' <span class="badge r">عليك أنت</span>':''}<div class="muted" style="font-size:12.5px">${esc(o.coptic)}</div><div style="margin:4px 0">${occTag(d)}</div>${plActs(p).map(a=>planItem(a,p)).join('')}${p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:''}</div>`;
 }
 var UPH='';
 function setUserFormPhoto(u){UPH=u;const e=$('#uPhPrev');if(e)e.innerHTML=av({photo:u,name:($('#uN')||{}).value||'؟'},44)}
@@ -2284,6 +2290,13 @@ document.addEventListener('change',e=>{
     if(v)p[k]=v;else delete p[k];
     if(act){let m=(p.m||[]).filter(x=>!(clr&&x===act.r+'2')&&x!==k);if(v)m.push(k);if(m.length)p.m=m;else delete p.m}
     if(!Object.keys(p).length)delete db.plan[d];save();if(clr)render();
+  }else if(t.dataset&&t.dataset.pls){
+    if(!can('cfg'))return;const d=t.dataset.d,ak=t.dataset.pls;
+    db.plan=db.plan||{};const p=db.plan[d]=db.plan[d]||{};
+    let s=plActs(p).map(a=>a.t).filter(x=>x!==ak);
+    if(t.checked){if(s.length>=plMax()){t.checked=false;toast('الحد الأقصى '+plMax()+' فقرات في الاجتماع');if(!Object.keys(p).length)delete db.plan[d];return}s.push(ak)}
+    p.s=PL_ACTS.filter(a=>s.includes(a.t)).map(a=>a.t);p.sm=1;
+    save();render();
   }else if(t.dataset&&t.dataset.plx){
     if(!can('cfg'))return;const d=t.dataset.d,id=t.dataset.plx;
     db.plan=db.plan||{};const p=db.plan[d]=db.plan[d]||{};
@@ -2296,24 +2309,32 @@ document.addEventListener('change',e=>{
 function planAutoForm(){
   const sv=asgServants();if(!sv.length){toast('أنشئ حسابات للخدام أولًا من الإعدادات ← المستخدمون');return}
   openM(`<div class="row sp"><h2 style="margin:0">🔀 توزيع الخطة تلقائيًا</h2><button class="btn sm" data-act="closeM">✕</button></div>
-  <div class="f" style="margin-top:10px"><label>عدد الاجتماعات القادمة</label><select id="paN"><option value="1">الاجتماع القادم فقط</option><option value="4" selected>٤ اجتماعات</option><option value="8">٨ اجتماعات</option></select></div>
+  <div class="fg" style="margin-top:10px"><div><label>عدد الاجتماعات القادمة</label><select id="paN"><option value="1">الاجتماع القادم فقط</option><option value="4" selected>٤ اجتماعات</option><option value="8">٨ اجتماعات</option></select></div>
+  <div><label>أقصى عدد فقرات في الاجتماع</label><select id="paM">${PL_ACTS.map((a,i)=>`<option value="${i+1}" ${i+1===plMax()?'selected':''}>${i+1}</option>`).join('')}</select></div></div>
+  <div class="f"><label>📌 فقرات ثابتة في كل اجتماع</label><div class="row" style="gap:6px 12px">${PL_ACTS.map(a=>`<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" class="paF" value="${a.t}" ${plFix().includes(a.t)?'checked':''}> ${a.ic} ${a.lab}</label>`).join('')}</div></div>
   <div class="muted" style="font-size:12.5px;margin:6px 0">الخدام (يُعدَّل دورهم في الدرس من الإعدادات ← المستخدمون):</div>
   ${sv.map(u=>`<div>${esc(u.name)} <span class="muted">— ${LS_AR[lsOf(u)]}</span></div>`).join('')}
-  <div class="muted" style="font-size:12px;margin-top:8px">• الدرس يُوزَّع على من يعمل الدرس فقط، وباقي الأنشطة على كل الخدام المتاحين.<br>• من تعلّمه "غائب/مشغول" في اجتماع لا يدخل في توزيعه.<br>• ما عدّلته يدويًا لا يُمسح، ويُستبدل فقط ما وُزِّع تلقائيًا من قبل.<br>• اسم الفقرة يبقى كما كتبته.</div>
+  <div class="muted" style="font-size:12px;margin-top:8px">• الفقرات غير الثابتة تتنوّع تلقائيًا من أسبوع لآخر حتى يبلغ العدد الحد الأقصى (وما اخترته يدويًا لاجتماع لا يتغيّر).<br>• الدرس يُوزَّع على من يعمل الدرس فقط، وباقي الأنشطة على كل الخدام المتاحين.<br>• من تعلّمه "غائب/مشغول" في اجتماع لا يدخل في توزيعه.<br>• ما عدّلته يدويًا لا يُمسح، ويُستبدل فقط ما وُزِّع تلقائيًا من قبل.<br>• اسم الفقرة يبقى كما كتبته.</div>
   <div class="row" style="margin-top:12px"><button class="btn pri" data-act="planAutoGo">توزيع</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
 }
 function planAuto(n){
   const sv=asgServants();if(!sv.length)return;
+  const mxv=+($('#paM')||{}).value;if(mxv){const fx=[...document.querySelectorAll('.paF:checked')].map(x=>x.value);if(fx.length>mxv){toast('عدد الفقرات الثابتة أكبر من الحد الأقصى');return}db.settings.plMax=mxv;db.settings.plFix=fx}
   const dates=meetDates(0,n),past=meetDates(4,0),tot={},byAct={};
   sv.forEach(u=>{tot[u.id]=0;byAct[u.id]={}});
   const bump=(id,a)=>{if(tot[id]==null)return;tot[id]++;byAct[id][a.t]=(byAct[id][a.t]||0)+1};
-  past.forEach(d=>PL_ACTS.forEach(a=>planResp(planOf(d),a).forEach(id=>bump(id,a))));
-  let prev={};if(past.length){const pp=planOf(past[past.length-1]);PL_ACTS.forEach(a=>prev[a.t]=planResp(pp,a))}
-  const acts=[PL_ACTS.find(a=>a.t==='t')].concat(PL_ACTS.filter(a=>a.t!=='t'));
+  const hist={},fixd=plFix(),MX=plMax();PL_ACTS.forEach(a=>hist[a.t]=0);
+  past.forEach(d=>{const pp=planOf(d);plActs(pp).forEach(a=>{hist[a.t]++;planResp(pp,a).forEach(id=>bump(id,a))})});
+  let prev={},prevSet=[];if(past.length){const pp=planOf(past[past.length-1]);prevSet=plActs(pp).map(a=>a.t);PL_ACTS.forEach(a=>prev[a.t]=planResp(pp,a))}
   snapBefore('توزيع الخطة تلقائيًا');db.plan=db.plan||{};let cnt=0;
   dates.forEach((d,di)=>{
     const p=db.plan[d]=db.plan[d]||{},man=p.m||[],ab=p.x||[],used={};
-    PL_ACTS.forEach(a=>[a.r,a.r+'2'].forEach(k=>{if(man.includes(k)&&p[k]){bump(p[k],a);used[p[k]]=(used[p[k]]||0)+1}else delete p[k]}));
+    if(!p.sm){
+      const cand=PL_ACTS.filter(a=>!fixd.includes(a.t)).map((a,i)=>({t:a.t,s:hist[a.t]*10+(prevSet.includes(a.t)?30:0)-([a.r,a.r+'2'].some(k=>man.includes(k)&&p[k])?100:0)+((i+di)%PL_ACTS.length)*0.01})).sort((x,y)=>x.s-y.s);
+      p.s=PL_ACTS.map(a=>a.t).filter(x=>fixd.includes(x)||cand.slice(0,Math.max(0,MX-fixd.length)).some(c=>c.t===x));
+    }
+    const AC=plActs(p),acts=AC.filter(a=>a.t==='t').concat(AC.filter(a=>a.t!=='t'));
+    PL_ACTS.forEach(a=>[a.r,a.r+'2'].forEach(k=>{if(man.includes(k)&&p[k]){if(AC.includes(a)){bump(p[k],a);used[p[k]]=(used[p[k]]||0)+1}}else delete p[k]}));
     acts.forEach(a=>{
       const pool=sv.filter(u=>!ab.includes(u.id)&&(a.t!=='t'||lsOf(u)!=='none'));
       [a.r,a.r+'2'].forEach(k=>{
@@ -2325,7 +2346,7 @@ function planAuto(n){
         if(best){p[k]=best.id;bump(best.id,a);used[best.id]=(used[best.id]||0)+1;cnt++}
       });
     });
-    prev={};PL_ACTS.forEach(a=>prev[a.t]=planResp(p,a));
+    prev={};PL_ACTS.forEach(a=>prev[a.t]=planResp(p,a));prevSet=AC.map(a=>a.t);AC.forEach(a=>hist[a.t]++);
     if(!Object.keys(p).length)delete db.plan[d];
   });
   save();closeM();logEv('توزيع الخطة تلقائيًا على '+dates.length+' اجتماع');render();toast('تم توزيع '+cnt+' مسؤولية ✓');
