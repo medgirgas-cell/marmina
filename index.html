@@ -1059,6 +1059,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='bgOp'){BG.op=(+e.target.value)/100;document.documentElement.style.setProperty('--pgop',BG.op)}});
 
 /* ---------- المستخدمون والصلاحيات ---------- */
+const LS_AR={core:'ثابت دائمًا في الدرس',rota:'بالتناوب (حسب الجدول)',none:'لا يعمل الدرس (باقي الأنشطة فقط)'};
+const lsOf=u=>(u&&LS_AR[u.ls])?u.ls:'rota';
 const ROLES={admin:'أمين المرحلة',servant:'خادم',viewer:'مشاهد'};
 const ROLE_INFO={
   admin:'كل الصلاحيات: المستخدمون والإعدادات والمزامنة والنسخ الاحتياطي والحذف.',
@@ -1073,7 +1075,7 @@ const ACT_PERM={
   allP:'att',clearAtt:'att',setAtt:'att',
   goFu:'fu',fuNew:'fu',fuSave:'fu',fuClose:'fu',fuDone:'fu',fuDel:'fuDel',
   gneed:'msg',gsel:'msg',gwho:'msg',gpreset:'msg',gwa:'msg',gnext:'msg',gsmsone:'msg',gsms:'msg',gsmslog:'msg',gsmsno:'msg',gcopym:'msg',gcopyn:'msg',greset:'msg',
-  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
+  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
   mergeG:'stu',ignG:'stu',unIgn:'stu',unIgnAll:'stu',dupMergeForm:'stu',dateMgr:'cfg',dateMove:'cfg',dateDel:'cfg',bgClear:'cfg',bgDef:'cfg',saveSet:'cfg',exp:'cfg',csvStu:'cfg',sample:'cfg',wipe:'cfg',
   syncRules:'cfg',syncGen:'cfg',syncConnect:'cfg',syncPaste:'cfg',syncCode:'cfg',syncOff:'cfg'};
 const DIS_ACT=new Set(['setAtt']);
@@ -1252,6 +1254,7 @@ function userForm(id){
   <div class="fg" style="margin-top:10px"><div><label>الاسم *</label><input id="uN" value="${esc(u.name)}"></div>
   <div><label>اسم المستخدم (للدخول) *</label><input id="uU" dir="ltr" autocapitalize="off" value="${esc(u.un)}"></div>
   <div><label>الدور</label><select id="uR">${Object.keys(ROLES).map(r=>`<option value="${r}" ${(u.role||'servant')===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
+  <div><label>دوره في الدرس (للخطة)</label><select id="uLs">${Object.keys(LS_AR).map(k=>`<option value="${k}" ${(u.ls||'rota')===k?'selected':''}>${LS_AR[k]}</option>`).join('')}</select></div>
   <div><label>رقم الموبايل للتذكير (اختياري)</label><input id="uPh" dir="ltr" value="${esc(u.ph)}"></div>
   <div><label>${id?'كلمة سر جديدة (فاضية = بدون تغيير)':'كلمة السر * (4 أحرف أو أرقام فأكثر)'}</label><div class="row" style="flex-wrap:nowrap"><input id="uP" dir="ltr" autocomplete="off" style="flex:1"><button class="btn sm" data-act="pwGen" type="button">🎲 توليد</button></div></div></div>
   ${(UPH=u.photo||'','')}<div class="row" style="margin-top:8px;align-items:center"><span id="uPhPrev">${av({photo:u.photo,name:u.name||'؟'},44)}</span><label class="btn sm" style="margin:0;color:var(--tx)">📷 كاميرا<input type="file" data-ph="u" accept="image/*" capture="user" hidden></label><label class="btn sm" style="margin:0;color:var(--tx)">🖼 صورة الخادم<input type="file" data-ph="u" accept="image/*" hidden></label><button class="btn sm" data-act="uPhDel" type="button">إزالة الصورة</button></div>
@@ -1261,13 +1264,13 @@ function userForm(id){
 }
 async function userSave(id){
   if(!can('cfg'))return;
-  const name=$('#uN').value.trim(),un=$('#uU').value.trim(),role=$('#uR').value,pw=$('#uP').value,on=id?$('#uOn').checked:true,ph=$('#uPh')?$('#uPh').value.trim():'';
+  const name=$('#uN').value.trim(),un=$('#uU').value.trim(),role=$('#uR').value,pw=$('#uP').value,on=id?$('#uOn').checked:true,ph=$('#uPh')?$('#uPh').value.trim():'',ls=$('#uLs')?$('#uLs').value:'rota';
   if(!name||!un){toast('اكتب الاسم واسم المستخدم');return}
   if(!ROLES[role])return;
   if(db.users.some(x=>x.id!==id&&nu(x.un)===nu(un))){toast('اسم المستخدم مستخدم بالفعل');return}
   if((!id||pw)&&pw.length<4){toast('كلمة السر 4 أحرف أو أرقام على الأقل');return}
   const cur=id?db.users.find(x=>x.id===id):null;if(id&&!cur)return;
-  const rec=cur?Object.assign({},cur,{name,un,role,on,ph}):{id:uid(),created:today(),name,un,role,on:true,ph};
+  const rec=cur?Object.assign({},cur,{name,un,role,on,ph,ls}):{id:uid(),created:today(),name,un,role,on:true,ph,ls};
   if(UPH)rec.photo=UPH;else delete rec.photo;
   const next=cur?db.users.map(x=>x.id===id?rec:x):db.users.concat([rec]);
   if(!adminsLeft(next)){toast('لازم يبقى أمين مرحلة فعّال واحد على الأقل');return}
@@ -2249,11 +2252,13 @@ function planRow(d,edit){
   const body=edit?PL_ACTS.map(grp).join('')+`<div><label>ملاحظات / احتياجات الاجتماع</label><input data-pl="n" data-d="${d}" value="${esc(p.n||'')}" placeholder="أدوات، ضيف…"></div>`
    :(PL_ACTS.map(a=>planItem(a,p)).join('')||'<span class="muted">لم يُحدَّد البرنامج بعد</span>')+(p.n?`<div class="muted" style="font-size:12px">${esc(p.n)}</div>`:'');
   const mine=planMine(p)?' <span class="badge r">عليك أنت</span>':'';
-  return `<div class="card" style="margin:8px 0"><div class="row sp"><b>${WD_AR[dt.getDay()]} ${fd(d)}</b><span class="muted">${esc(o.coptic)}</span></div><div style="margin:4px 0">${occTag(d)}${mine}</div>${body}</div>`;
+  const ab=p.x||[],clash=PL_ACTS.some(a=>planResp(p,a).some(id=>ab.includes(id)));
+  const absUi=edit?`<div style="margin:6px 0"><label>🚫 غائب / مشغول في هذا الاجتماع (لا يدخل في التوزيع التلقائي)</label><div class="row" style="gap:6px 12px">${sv.map(u=>`<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" data-plx="${u.id}" data-d="${d}" ${ab.includes(u.id)?'checked':''}> ${esc(u.name)}</label>`).join('')}</div>${clash?'<div class="badge r" style="margin-top:4px">⚠ يوجد مسؤول مُسجَّل غائبًا — أعد التوزيع أو غيّره يدويًا</div>':''}</div>`:'';
+  return `<div class="card" style="margin:8px 0"><div class="row sp"><b>${WD_AR[dt.getDay()]} ${fd(d)}</b><span class="muted">${esc(o.coptic)}</span></div><div style="margin:4px 0">${occTag(d)}${mine}</div>${absUi}${body}</div>`;
 }
 function vPlan(){
   const edit=can('cfg'),up=meetDates(0,8),past=meetDates(4,0);
-  return `<div class="card"><div class="row sp"><h2 style="margin:0">📅 خطة الاجتماعات</h2>${edit?`<div class="f" style="margin:0"><label style="display:inline">يوم الاجتماع</label> <select id="meetDayS">${WD_AR.map((n,i)=>`<option value="${i}" ${i===meetDay()?'selected':''}>${n}</option>`).join('')}</select></div>`:''}</div>
+  return `<div class="card"><div class="row sp"><h2 style="margin:0">📅 خطة الاجتماعات</h2>${edit?`<button class="btn pri sm" data-act="planAutoForm">🔀 توزيع تلقائي للخدام</button><div class="f" style="margin:0"><label style="display:inline">يوم الاجتماع</label> <select id="meetDayS">${WD_AR.map((n,i)=>`<option value="${i}" ${i===meetDay()?'selected':''}>${n}</option>`).join('')}</select></div>`:''}</div>
   <p class="muted" style="margin:6px 0 0">الدرس والمسؤول عن كل اجتماع، مع التاريخ القبطي والأعياد والأصوام.${edit?' (التعديل لأمين المرحلة، ويتزامن مع الأجهزة)':''}</p></div>
   ${up.map(d=>planRow(d,edit)).join('')}
   <details style="margin-top:10px"><summary><b>الاجتماعات السابقة</b></summary>${past.reverse().map(d=>planRow(d,false)).join('')}</details>`;
@@ -2277,8 +2282,58 @@ document.addEventListener('change',e=>{
     if(act&&v&&k===act.r+'2'&&v===p[act.r]){t.value=p[k]||'';toast('اختر خادمًا مختلفًا عن المسؤول الأول');if(!Object.keys(p).length)delete db.plan[d];return}
     const clr=act&&v&&k===act.r&&v===p[act.r+'2'];if(clr)delete p[act.r+'2'];
     if(v)p[k]=v;else delete p[k];
+    if(act){let m=(p.m||[]).filter(x=>!(clr&&x===act.r+'2')&&x!==k);if(v)m.push(k);if(m.length)p.m=m;else delete p.m}
     if(!Object.keys(p).length)delete db.plan[d];save();if(clr)render();
+  }else if(t.dataset&&t.dataset.plx){
+    if(!can('cfg'))return;const d=t.dataset.d,id=t.dataset.plx;
+    db.plan=db.plan||{};const p=db.plan[d]=db.plan[d]||{};
+    let x=(p.x||[]).filter(y=>y!==id);if(t.checked)x.push(id);if(x.length)p.x=x;else delete p.x;
+    if(!Object.keys(p).length)delete db.plan[d];save();render();
   }else if(t.id==='meetDayS'&&can('cfg')){db.settings.meetDay=+t.value;save();render()}
+});
+
+/* توزيع الخطة تلقائيًا على الخدام */
+function planAutoForm(){
+  const sv=asgServants();if(!sv.length){toast('أنشئ حسابات للخدام أولًا من الإعدادات ← المستخدمون');return}
+  openM(`<div class="row sp"><h2 style="margin:0">🔀 توزيع الخطة تلقائيًا</h2><button class="btn sm" data-act="closeM">✕</button></div>
+  <div class="f" style="margin-top:10px"><label>عدد الاجتماعات القادمة</label><select id="paN"><option value="1">الاجتماع القادم فقط</option><option value="4" selected>٤ اجتماعات</option><option value="8">٨ اجتماعات</option></select></div>
+  <div class="muted" style="font-size:12.5px;margin:6px 0">الخدام (يُعدَّل دورهم في الدرس من الإعدادات ← المستخدمون):</div>
+  ${sv.map(u=>`<div>${esc(u.name)} <span class="muted">— ${LS_AR[lsOf(u)]}</span></div>`).join('')}
+  <div class="muted" style="font-size:12px;margin-top:8px">• الدرس يُوزَّع على من يعمل الدرس فقط، وباقي الأنشطة على كل الخدام المتاحين.<br>• من تعلّمه "غائب/مشغول" في اجتماع لا يدخل في توزيعه.<br>• ما عدّلته يدويًا لا يُمسح، ويُستبدل فقط ما وُزِّع تلقائيًا من قبل.<br>• اسم الفقرة يبقى كما كتبته.</div>
+  <div class="row" style="margin-top:12px"><button class="btn pri" data-act="planAutoGo">توزيع</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
+}
+function planAuto(n){
+  const sv=asgServants();if(!sv.length)return;
+  const dates=meetDates(0,n),past=meetDates(4,0),tot={},byAct={};
+  sv.forEach(u=>{tot[u.id]=0;byAct[u.id]={}});
+  const bump=(id,a)=>{if(tot[id]==null)return;tot[id]++;byAct[id][a.t]=(byAct[id][a.t]||0)+1};
+  past.forEach(d=>PL_ACTS.forEach(a=>planResp(planOf(d),a).forEach(id=>bump(id,a))));
+  let prev={};if(past.length){const pp=planOf(past[past.length-1]);PL_ACTS.forEach(a=>prev[a.t]=planResp(pp,a))}
+  const acts=[PL_ACTS.find(a=>a.t==='t')].concat(PL_ACTS.filter(a=>a.t!=='t'));
+  snapBefore('توزيع الخطة تلقائيًا');db.plan=db.plan||{};let cnt=0;
+  dates.forEach((d,di)=>{
+    const p=db.plan[d]=db.plan[d]||{},man=p.m||[],ab=p.x||[],used={};
+    PL_ACTS.forEach(a=>[a.r,a.r+'2'].forEach(k=>{if(man.includes(k)&&p[k]){bump(p[k],a);used[p[k]]=(used[p[k]]||0)+1}else delete p[k]}));
+    acts.forEach(a=>{
+      const pool=sv.filter(u=>!ab.includes(u.id)&&(a.t!=='t'||lsOf(u)!=='none'));
+      [a.r,a.r+'2'].forEach(k=>{
+        if(man.includes(k)&&p[k])return;
+        const taken=[p[a.r],p[a.r+'2']].filter(Boolean);let best=null,bs=1e9;
+        pool.forEach((u,i)=>{if(taken.includes(u.id))return;
+          const s=(used[u.id]||0)*40+((prev[a.t]||[]).includes(u.id)?25:0)+tot[u.id]*4+(byAct[u.id][a.t]||0)*6+((i+di)%pool.length)*0.01;
+          if(s<bs){bs=s;best=u}});
+        if(best){p[k]=best.id;bump(best.id,a);used[best.id]=(used[best.id]||0)+1;cnt++}
+      });
+    });
+    prev={};PL_ACTS.forEach(a=>prev[a.t]=planResp(p,a));
+    if(!Object.keys(p).length)delete db.plan[d];
+  });
+  save();closeM();logEv('توزيع الخطة تلقائيًا على '+dates.length+' اجتماع');render();toast('تم توزيع '+cnt+' مسؤولية ✓');
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act="planAutoForm"],[data-act="planAutoGo"]');if(!t)return;
+  if(secOn()&&!ME)return;if(!can('cfg'))return;
+  if(t.dataset.act==='planAutoForm')planAutoForm();else planAuto(+($('#paN')||{}).value||4);
 });
 
 /* شهادات التقدير */
