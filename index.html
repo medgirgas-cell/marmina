@@ -336,7 +336,7 @@ function render(){
   const v={home:vHome,students:vStudents,att:vAtt,eval:vEval,fu:vFu,msg:vMsg,rep:vRep,plan:vPlan,gift:vGifts,set:vSet}[state.tab];
   $('#main').innerHTML=v();
   if(state.tab==='msg')gPrev();
-  applyRoleUI();
+  applyRoleUI();rmAutoPop();
   if($('#devBox')||$('#netBar'))devRefresh();
   if($('#snapBox'))snapRefresh();
   if($('#logBox'))logPull();
@@ -368,7 +368,7 @@ function flat(d){
   if(d.bg){['page','head'].forEach(k=>{if(d.bg[k]!==undefined)m['b:'+k]=d.bg[k]===''?'none':d.bg[k]});if(d.bg.op!=null)m['b:op']=String(d.bg.op)}
   {const g=d.gf||{};Object.keys(g.stock||{}).forEach(k=>m['h:st:'+k]=JSON.stringify(g.stock[k]));Object.keys(g.log||{}).forEach(k=>m['h:lg:'+k]=JSON.stringify(g.log[k]));Object.keys(g.occ||{}).forEach(k=>m['h:oc:'+k]=JSON.stringify(g.occ[k]));Object.keys(g.pts||{}).forEach(dt=>Object.keys(g.pts[dt]).forEach(sid=>m['h:pt:'+dt+':'+sid]=JSON.stringify(g.pts[dt][sid])))}
   Object.keys(d.asg||{}).forEach(ws=>Object.keys(d.asg[ws]).forEach(id=>m['g:'+ws+':'+id]=d.asg[ws][id]));
-  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
+  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','srvRemDay'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
   return m;
 }
 function unflat(m){
@@ -604,7 +604,7 @@ const NOD='<div class="empty">لا توجد بيانات بعد</div>';
 const EVC=[['h','حفظ الترانيم','#2f5597'],['l','الألحان','#8e44ad'],['r','الاستجابة داخل الفصل','#16a085']];
 function rankList(rows,fn){return rows.length?rows.map((r,i)=>`<div class="rk"><span class="n">${i+1}</span>${fn(r)}</div>`).join(''):NOD}
 
-function vHome(){return netHtml()+absCard()+planCard()+gfCard()+riskCard()+bkBanner()+myFuBanner()+vHome0()}
+function vHome(){return netHtml()+absCard()+rmCard()+planCard()+gfCard()+riskCard()+bkBanner()+myFuBanner()+vHome0()}
 function vHome0(){
   const ds=sessions(),n=db.students.length;
   const need=sorted().filter(s=>stats(s.id).need&&myScope(s.id));
@@ -1078,7 +1078,7 @@ const ACT_PERM={
   allP:'att',clearAtt:'att',setAtt:'att',
   goFu:'fu',fuNew:'fu',fuSave:'fu',fuClose:'fu',fuDone:'fu',fuDel:'fuDel',
   gneed:'msg',gsel:'msg',gwho:'msg',gpreset:'msg',gwa:'msg',gnext:'msg',gsmsone:'msg',gsms:'msg',gsmslog:'msg',gsmsno:'msg',gcopym:'msg',gcopyn:'msg',greset:'msg',
-  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',gfT:'gift',gfGo:'gift',gfGive:'gift',gfSheet:'gift',gfOccAdd:'gift',gfStAdd:'gift',gfRestock:'gift',gfMan:'gift',gfOccDel:'cfg',gfStDel:'cfg',gfUndo:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
+  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',rmOpen:'cfg',rmWa:'cfg',rmMark:'cfg',rmNext:'cfg',rmCopy:'cfg',gfT:'gift',gfGo:'gift',gfGive:'gift',gfSheet:'gift',gfOccAdd:'gift',gfStAdd:'gift',gfRestock:'gift',gfMan:'gift',gfOccDel:'cfg',gfStDel:'cfg',gfUndo:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
   mergeG:'stu',ignG:'stu',unIgn:'stu',unIgnAll:'stu',dupMergeForm:'stu',dateMgr:'cfg',dateMove:'cfg',dateDel:'cfg',bgClear:'cfg',bgDef:'cfg',saveSet:'cfg',exp:'cfg',csvStu:'cfg',sample:'cfg',wipe:'cfg',
   syncRules:'cfg',syncGen:'cfg',syncConnect:'cfg',syncPaste:'cfg',syncCode:'cfg',syncOff:'cfg'};
 const DIS_ACT=new Set(['setAtt']);
@@ -1188,8 +1188,8 @@ function applyRoleUI(){
 /* واجهة الإعدادات: الحماية والمستخدمون */
 const badgeRole=r=>`<span class="badge" style="background:var(--in);color:var(--pr2)">${ROLES[r]||esc(r)}</span>`;
 function vSet(){
-  if(!secOn())return secOffCard()+vSetAdmin()+remSetCard()+pmSetCard()+safeCards()+verCard();
-  return accountCard()+(can('cfg')?usersCard()+vSetAdmin()+remSetCard()+pmSetCard()+safeCards()+logCard():'')+verCard();
+  if(!secOn())return secOffCard()+vSetAdmin()+remSetCard()+rmSetCard()+pmSetCard()+safeCards()+verCard();
+  return accountCard()+(can('cfg')?usersCard()+vSetAdmin()+remSetCard()+rmSetCard()+pmSetCard()+safeCards()+logCard():'')+verCard();
 }
 function secOffCard(){
   return `<div class="card"><h2>🔐 الحماية والمستخدمون</h2>
@@ -1781,7 +1781,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.9.0',APP_DATE='2026-12-05';
+const APP_VER='3.10.0',APP_DATE='2026-12-05';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2267,7 +2267,7 @@ function planRow(d,edit){
 }
 function vPlan(){
   const edit=can('cfg'),up=meetDates(0,8),past=meetDates(4,0);
-  return `<div class="card"><div class="row sp"><h2 style="margin:0">📅 خطة الاجتماعات</h2>${edit?`<button class="btn pri sm" data-act="planAutoForm">🔀 توزيع تلقائي للخدام</button><div class="f" style="margin:0"><label style="display:inline">يوم الاجتماع</label> <select id="meetDayS">${WD_AR.map((n,i)=>`<option value="${i}" ${i===meetDay()?'selected':''}>${n}</option>`).join('')}</select></div>`:''}</div>
+  return `<div class="card"><div class="row sp"><h2 style="margin:0">📅 خطة الاجتماعات</h2>${edit?`<button class="btn pri sm" data-act="planAutoForm">🔀 توزيع تلقائي للخدام</button><button class="btn sm" data-act="rmOpen">📲 تذكير الخدام</button><div class="f" style="margin:0"><label style="display:inline">يوم الاجتماع</label> <select id="meetDayS">${WD_AR.map((n,i)=>`<option value="${i}" ${i===meetDay()?'selected':''}>${n}</option>`).join('')}</select></div>`:''}</div>
   <p class="muted" style="margin:6px 0 0">الدرس والمسؤول عن كل اجتماع، مع التاريخ القبطي والأعياد والأصوام.${edit?' (التعديل لأمين المرحلة، ويتزامن مع الأجهزة)':''}</p></div>
   ${up.map(d=>planRow(d,edit)).join('')}
   <details style="margin-top:10px"><summary><b>الاجتماعات السابقة</b></summary>${past.reverse().map(d=>planRow(d,false)).join('')}</details>`;
@@ -2462,6 +2462,80 @@ document.addEventListener('change',e=>{
     save();const b=$('#gfBoard');if(b)b.innerHTML=gfBoardHtml(gfMon());
   }
 });
+
+/* ===== تذكير الخدام بنشاط الاجتماع القادم (واتساب من أمين المرحلة، كل أسبوع في اليوم المحدد) ===== */
+const rmDay=()=>{const d=db.settings.srvRemDay;return (d==null||d==='')?2:+d};
+const rmCanSend=()=>!secOn()||(!!ME&&can('cfg'));
+const rmNext=()=>meetDates(0,1)[0];
+const rmHas=p=>plActs(p).some(a=>plHas(p,a));
+const rmUsers=()=>(db.users||[]).filter(u=>u.on!==false&&(u.role==='servant'||u.role==='admin')&&(!ME||u.id!==ME.id));
+const rmNm=id=>{const u=(db.users||[]).find(x=>x.id===id);return u?u.name:''};
+const rmSent=(p,id)=>(p.rem&&p.rem[id])||'';
+const rmPending=()=>{const p=planOf(rmNext());return rmUsers().filter(u=>u.ph&&!rmSent(p,u.id))};
+function rmDue(){const k=(new Date().getDay()-rmDay()+7)%7,md=meetDay(),dist=(md-new Date().getDay()+7)%7,rd=(md-rmDay()+7)%7;return rd>0&&dist>0&&dist<=rd}
+const rmLine=(a,p)=>a.ic+' '+a.lab+(p[a.t]?': '+p[a.t]:'')+(a.link&&p[a.link]?' ('+p[a.link]+')':'');
+function rmHead(d){const o=copticEvents(d);return 'تذكير بنشاط اجتماع '+DAYS_AR[new Date(d+'T12:00:00').getDay()]+' '+fd(d)+(o.feast?' ('+o.feast+')':'')+':'}
+function rmMsg(u,d,p){
+  const n=(u.name||'').split(' ')[0],AC=plActs(p),mine=AC.filter(a=>planResp(p,a).includes(u.id)),rest=AC.filter(a=>!mine.includes(a));
+  const L=['سلام ونعمة يا '+n+' 🌿',rmHead(d),''];
+  if(mine.length){L.push('🔹 مسؤوليتك:');mine.forEach(a=>{const co=planResp(p,a).filter(x=>x!==u.id).map(rmNm).filter(Boolean);L.push('• '+rmLine(a,p)+(co.length?' — معك '+co.join(' و'):''))})}
+  else L.push('مفيش مسؤولية محددة عليك في برنامج الاجتماع ده، ووجودك ومساعدتك مهمين 🙏');
+  if(rest.length){L.push('','🗓 باقي البرنامج:');rest.forEach(a=>{const rs=planResp(p,a).map(rmNm).filter(Boolean);L.push('• '+rmLine(a,p)+(rs.length?' — '+rs.join(' و'):''))})}
+  if(p.n)L.push('','📝 '+p.n);
+  L.push('','ربنا يبارك خدمتك 🙏');return L.join('\n');
+}
+function rmGeneral(d,p){
+  const L=['سلام ونعمة يا خدام 🌿',rmHead(d),''];
+  plActs(p).forEach(a=>{const rs=planResp(p,a).map(rmNm).filter(Boolean);L.push('• '+rmLine(a,p)+(rs.length?' — '+rs.join(' و'):''))});
+  if(p.n)L.push('','📝 '+p.n);
+  L.push('','ربنا يبارك خدمتكم 🙏');return L.join('\n');
+}
+function rmMark(id){const d=rmNext(),p=db.plan[d]=db.plan[d]||{};p.rem=p.rem||{};p.rem[id]=today();save()}
+function rmOpen(){
+  const d=rmNext(),p=planOf(d);
+  if(!rmHas(p)){toast('لم يُحدَّد برنامج الاجتماع القادم بعد — جهّزه من تبويب الخطة');return}
+  const us=rmUsers(),pend=us.filter(u=>u.ph&&!rmSent(p,u.id));
+  const row=u=>{const s=rmSent(p,u.id),n=plActs(p).filter(a=>planResp(p,a).includes(u.id)).length;
+    return `<div class="asr"><div style="flex:1;min-width:140px"><b>${esc(u.name)}</b> ${s?`<span class="badge g">📨 أُرسلت ${fd(s)}</span>`:''}<div class="muted" style="font-size:12px">${u.ph?esc(u.ph):'بدون رقم — أضفه من الإعدادات ← المستخدمون'} • ${n?n+' مسؤولية':'بدون مسؤولية'}</div></div>${u.ph?`<button class="btn sm wa" data-act="rmWa" data-id="${u.id}">📲 ${s?'إعادة إرسال':'واتساب'}</button>`:''}${!s&&u.ph?`<button class="btn sm" data-act="rmMark" data-id="${u.id}">تم ✓</button>`:''}</div>`};
+  openM(`<div class="row sp"><h2 style="margin:0">📲 تذكير الخدام بنشاط ${DAYS_AR[new Date(d+'T12:00:00').getDay()]} ${fd(d)}</h2><button class="btn sm" data-act="closeM">✕</button></div>
+  <p class="muted">كل رسالة تفتح في واتساب جاهزة باسم الخادم ومسؤولياته وباقي البرنامج، وتحتاج ضغطة «إرسال» منك. من أُرسلت له يُعلَّم تلقائيًا.</p>
+  <div class="row" style="margin:8px 0"><button class="btn pri" data-act="rmNext" ${pend.length?'':'disabled'}>▶ إرسال للتالي (${pend.length})</button><button class="btn" data-act="rmCopy">📋 نسخ رسالة عامة (للجروب)</button></div>
+  ${us.length?us.map(row).join(''):'<div class="empty">لا يوجد خدام مضافون — أضفهم من الإعدادات ← المستخدمون مع رقم الموبايل</div>'}`);
+}
+function rmCard(){
+  if(!rmCanSend()||!rmDue())return '';
+  const d=rmNext(),p=planOf(d);if(!rmHas(p))return '';
+  const q=rmPending().length,nop=rmUsers().filter(u=>!u.ph).length;if(!q)return '';
+  return `<div class="card ka" style="border-color:#e0a800"><b>📲 تذكير الخدام بنشاط اجتماع ${fd(d)}</b><p class="muted" style="margin:6px 0"><b>${q}</b> خادم لم تُرسل لهم الرسالة بعد${nop?` • ${nop} بدون رقم`:''}.</p><button class="btn pri sm" data-act="rmOpen">ابدأ الإرسال</button></div>`;
+}
+function rmSetCard(){
+  return `<div class="card"><h2 style="margin-top:0">📲 تذكير الخدام بالنشاط</h2><p class="muted" style="margin:0 0 8px">في اليوم المحدد، عند أول فتح للبرنامج من أمين المرحلة، تظهر نافذة تذكير الخدام بنشاط الاجتماع القادم عبر واتساب (ويبقى كارت في الرئيسية لحد ما تُرسَل لكل الخدام). الأرقام تُسجَّل من المستخدمون.</p><div class="f"><label>يوم التذكير</label><select id="srvDayS">${DAYS_AR.map((n,i)=>`<option value="${i}" ${i===rmDay()?'selected':''}>${n}</option>`).join('')}</select></div></div>`;
+}
+function rmAutoPop(){
+  try{
+    if(state.tab!=='home'||!rmCanSend()||$('#modal').classList.contains('on'))return;
+    if(new Date().getDay()!==rmDay()||!rmDue())return;
+    const k='youthTracker.rmpop',v=today();if(localStorage.getItem(k)===v)return;
+    if(!rmHas(planOf(rmNext()))||!rmPending().length)return;
+    localStorage.setItem(k,v);setTimeout(()=>{if(!$('#modal').classList.contains('on'))rmOpen()},400);
+  }catch(e){}
+}
+const RM_ACTS=new Set(['rmOpen','rmWa','rmMark','rmNext','rmCopy']);
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t||!RM_ACTS.has(t.dataset.act))return;
+  if(secOn()&&!ME)return;if(!rmCanSend())return;
+  const a=t.dataset.act,id=t.dataset.id,d=rmNext(),p=planOf(d);
+  if(a==='rmOpen'){rmOpen();return}
+  if(a==='rmCopy'){copyT(rmGeneral(d,p));return}
+  if(a==='rmMark'){rmMark(id);render();rmOpen();return}
+  let u=null;
+  if(a==='rmWa')u=rmUsers().find(x=>x.id===id);
+  else if(a==='rmNext')u=rmPending()[0];
+  if(!u||!u.ph)return;
+  window.open('https://wa.me/'+waNum(u.ph)+'?text='+encodeURIComponent(rmMsg(u,d,p)),'_blank');
+  rmMark(u.id);render();rmOpen();
+});
+document.addEventListener('change',e=>{if(e.target.id==='srvDayS'&&can('cfg')){db.settings.srvRemDay=+e.target.value;save();render();toast('تم الحفظ ✓')}});
 
 /* توزيع الخطة تلقائيًا على الخدام */
 function planAutoForm(){
