@@ -368,7 +368,7 @@ function flat(d){
   if(d.bg){['page','head'].forEach(k=>{if(d.bg[k]!==undefined)m['b:'+k]=d.bg[k]===''?'none':d.bg[k]});if(d.bg.op!=null)m['b:op']=String(d.bg.op)}
   {const g=d.gf||{};Object.keys(g.stock||{}).forEach(k=>m['h:st:'+k]=JSON.stringify(g.stock[k]));Object.keys(g.log||{}).forEach(k=>m['h:lg:'+k]=JSON.stringify(g.log[k]));Object.keys(g.occ||{}).forEach(k=>m['h:oc:'+k]=JSON.stringify(g.occ[k]));Object.keys(g.pts||{}).forEach(dt=>Object.keys(g.pts[dt]).forEach(sid=>m['h:pt:'+dt+':'+sid]=JSON.stringify(g.pts[dt][sid])))}
   Object.keys(d.asg||{}).forEach(ws=>Object.keys(d.asg[ws]).forEach(id=>m['g:'+ws+':'+id]=d.asg[ws][id]));
-  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','srvRemDay'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
+  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
   return m;
 }
 function unflat(m){
@@ -1781,7 +1781,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.12.0',APP_DATE='2026-12-05';
+const APP_VER='3.13.0',APP_DATE='2026-12-05';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2316,12 +2316,24 @@ function gfDb(){const g=(db.gf&&typeof db.gf==='object')?db.gf:(db.gf={});['stoc
 const gfMoney=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US')+' ج';
 const gfCanGive=k=>(k==='bd'||k==='occ')?can('gfOcc'):can('cfg');
 const gfMon=()=>state.gm||(state.gm=today().slice(0,7));
-const gfRule=()=>({att:Math.min(100,Math.max(1,+db.settings.gfAtt||75)),pts:Math.max(1,+db.settings.gfPts||10),top:Math.max(0,+db.settings.gfTop||0)});
+const gfRule=()=>({att:Math.min(100,Math.max(1,+db.settings.gfAtt||75)),pts:Math.max(1,+db.settings.gfPts||30),top:Math.max(0,+db.settings.gfTop||0)});
 const gfStock=()=>Object.values(gfDb().stock).sort((a,b)=>String(a.n).localeCompare(String(b.n),'ar'));
 const gfLow=()=>gfStock().filter(x=>(+x.q||0)<=(+x.low||0));
 const gfDone=(k,m,sid)=>Object.values(gfDb().log).find(x=>x.k===k&&x.m===m&&x.sid===sid);
 function gfDrop(id){Object.values(gfDb().pts).forEach(d=>delete d[id])}
-function gfPtsM(M){const r={};const p=gfDb().pts;Object.keys(p).filter(d=>d.startsWith(M)).forEach(d=>Object.keys(p[d]).forEach(sid=>{const x=p[d][sid]||{};const o=r[sid]=r[sid]||{h:0,i:0};o.h+=+x.h||0;o.i+=+x.i||0}));return r}
+function gfEvPts(M){ // نقاط تلقائية من التقييم: ترانيم = حفظ الترانيم (+ الألحان)، تفاعل = الاستجابة
+  const r={},hl=db.settings.gfHym!=='h',n=v=>(v===''||v==null)?0:(+v||0);let ds=0;
+  Object.keys(db.ev||{}).filter(d=>d.startsWith(M)).forEach(d=>{ds++;Object.keys(db.ev[d]||{}).forEach(sid=>{
+    if(((db.att[d]||{})[sid])==='A')return;const x=db.ev[d][sid]||{},o=r[sid]=r[sid]||{h:0,i:0};
+    o.h+=n(x.h)+(hl?n(x.l):0);o.i+=n(x.r)})});
+  r.__ds=ds;return r;
+}
+function gfPtsM(M){
+  const r={},ev=gfEvPts(M),p=gfDb().pts;
+  Object.keys(ev).forEach(sid=>{if(sid==='__ds')return;r[sid]={h:ev[sid].h,i:ev[sid].i,bh:0,bi:0}});
+  Object.keys(p).filter(d=>d.startsWith(M)).forEach(d=>Object.keys(p[d]).forEach(sid=>{const x=p[d][sid]||{},o=r[sid]=r[sid]||{h:0,i:0,bh:0,bi:0};o.bh+=+x.h||0;o.bi+=+x.i||0;o.h+=+x.h||0;o.i+=+x.i||0}));
+  return r;
+}
 const gfEligAtt=M=>{const R=gfRule();return monthRows(M).filter(r=>r.tot>0&&r.pct>=R.att)};
 function gfPrevMonth(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 
@@ -2368,17 +2380,21 @@ function gfViewM(M){
 
 /* 2) النقاط */
 function gfBoardHtml(M){
-  const R=gfRule(),tot=gfPtsM(M),why='نقاط '+gfMName(M);
-  const all=sorted().map(s=>{const x=tot[s.id]||{h:0,i:0};return {s,h:x.h,i:x.i,t:x.h+x.i}}).filter(x=>x.t>0).sort((a,b)=>b.t-a.t||a.s.name.localeCompare(b.s.name,'ar'));
+  const R=gfRule(),tot=gfPtsM(M),why='نقاط '+gfMName(M),ds=gfEvPts(M).__ds;
+  const all=sorted().map(s=>{const x=tot[s.id]||{h:0,i:0,bh:0,bi:0};return {s,h:x.h,i:x.i,bh:x.bh,bi:x.bi,t:x.h+x.i}}).filter(x=>x.t>0).sort((a,b)=>b.t-a.t||a.s.name.localeCompare(b.s.name,'ar'));
   const win=all.filter((x,i)=>x.t>=R.pts&&(!R.top||i<R.top)),pend=win.filter(x=>!gfDone('pts',M,x.s.id)).length;
+  const hl=db.settings.gfHym!=='h',cell=(v,b)=>v+(b?` <small class="muted">(+${b})</small>`:'');
   return `<div class="row sp"><h3 style="margin:0">ترتيب النقاط — ${gfMName(M)}</h3><span class="row"><label style="margin:0">الحد الأدنى</label>${can('cfg')?`<input type="number" min="1" data-gfset="gfPts" value="${R.pts}" style="width:70px">`:`<b>${R.pts}</b>`}<label style="margin:0">عدد الفائزين (٠ = كل من بلغ الحد)</label>${can('cfg')?`<input type="number" min="0" data-gfset="gfTop" value="${R.top}" style="width:70px">`:`<b>${R.top}</b>`}</span></div>
-  <div data-gfbox>${all.length?`<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>ترانيم</th><th>تفاعل</th><th>المجموع</th><th>الهدية</th></tr>${all.map((x,i)=>{const w=win.includes(x);return `<tr><td>${gfRankM[i]||i+1}</td><td>${esc(x.s.name)}</td><td>${x.h}</td><td>${x.i}</td><td><b>${x.t}</b></td><td>${w?gfChk(x.s.id,why+(i<3?' — المركز '+(i+1):''),gfDone('pts',M,x.s.id),'pts'):'<span class="muted">—</span>'}</td></tr>`}).join('')}</table></div>${pend?gfGiveBar('pts',M,why):''}`:'<div class="empty">لا توجد نقاط مسجّلة في هذا الشهر</div>'}</div>`;
+  <p class="muted" style="margin:6px 0">النقاط تُحسب تلقائيًا من <b>تبويب التقييم</b> (${ds} أسبوع مُقيَّم هذا الشهر): الترانيم = حفظ الترانيم${hl?' + الألحان':''}، والتفاعل = الاستجابة. الحد الأقصى الممكن حتى الآن: <b>${ds*(hl?15:10)}</b> نقطة.</p>
+  <div data-gfbox>${all.length?`<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>ترانيم</th><th>تفاعل</th><th>المجموع</th><th>الهدية</th></tr>${all.map((x,i)=>{const w=win.includes(x);return `<tr><td>${gfRankM[i]||i+1}</td><td>${esc(x.s.name)}</td><td>${cell(x.h,x.bh)}</td><td>${cell(x.i,x.bi)}</td><td><b>${x.t}</b></td><td>${w?gfChk(x.s.id,why+(i<3?' — المركز '+(i+1):''),gfDone('pts',M,x.s.id),'pts'):'<span class="muted">—</span>'}</td></tr>`}).join('')}</table></div>${pend?gfGiveBar('pts',M,why):''}`:'<div class="empty">لا توجد نقاط هذا الشهر — سجّل التقييم الأسبوعي من تبويب التقييم</div>'}</div>`;
 }
 function gfViewP(M){
   const d=state.gd||(state.gd=today()),pm=gfDb().pts[d]||{},att=db.att[d]||{},list=fsorted();
-  return `<div class="card"><div class="row sp"><h3 style="margin:0">تسجيل النقاط</h3><div class="row"><label style="margin:0">تاريخ الاجتماع</label><input type="date" id="gfPD" value="${d}"></div></div><span class="muted">نقاط الترانيم والتفاعل • تُحفظ تلقائيًا</span>${grChips()}
-  ${list.length?`<div class="tw" style="margin-top:8px"><table><tr><th>الاسم</th><th>ترانيم</th><th>تفاعل</th></tr>${list.map(s=>{const x=pm[s.id]||{};return `<tr style="${att[s.id]==='A'?'opacity:.55':''}"><td>${esc(s.name)}${att[s.id]==='A'?' <span class="badge r">غائب</span>':''}</td>${['h','i'].map(k=>`<td>${can('gfPts')?`<input type="number" min="0" max="50" data-gfp="${k}" data-id="${s.id}" value="${x[k]!=null&&x[k]!==''?x[k]:''}" style="width:70px">`:(x[k]!=null&&x[k]!==''?x[k]:'—')}</td>`).join('')}</tr>`}).join('')}</table></div>`:'<div class="empty">لا يوجد شباب</div>'}</div>
-  <div class="card" id="gfBoard">${gfBoardHtml(M)}</div>`;
+  const src=can('cfg')?`<div class="row" style="margin-bottom:8px"><label style="margin:0">نقاط الترانيم تُحسب من</label><select id="gfHym"><option value="hl" ${db.settings.gfHym!=='h'?'selected':''}>حفظ الترانيم + الألحان</option><option value="h" ${db.settings.gfHym==='h'?'selected':''}>حفظ الترانيم فقط</option></select></div>`:'';
+  return `<div class="card">${src}<div id="gfBoard">${gfBoardHtml(M)}</div></div>
+  ${can('gfPts')?`<div class="card"><details><summary><b>➕ نقاط إضافية (اختياري)</b> <span class="muted">— مكافأة خارج التقييم، تُضاف على النقاط التلقائية</span></summary>
+  <div class="row sp" style="margin-top:8px"><span class="muted">تُحفظ تلقائيًا</span><div class="row"><label style="margin:0">تاريخ الاجتماع</label><input type="date" id="gfPD" value="${d}"></div></div>${grChips()}
+  ${list.length?`<div class="tw" style="margin-top:8px"><table><tr><th>الاسم</th><th>ترانيم</th><th>تفاعل</th></tr>${list.map(s=>{const x=pm[s.id]||{};return `<tr style="${att[s.id]==='A'?'opacity:.55':''}"><td>${esc(s.name)}${att[s.id]==='A'?' <span class="badge r">غائب</span>':''}</td>${['h','i'].map(k=>`<td><input type="number" min="0" max="50" data-gfp="${k}" data-id="${s.id}" value="${x[k]!=null&&x[k]!==''?x[k]:''}" style="width:70px"></td>`).join('')}</tr>`}).join('')}</table></div>`:'<div class="empty">لا يوجد شباب</div>'}</details></div>`:''}`;
 }
 
 /* 3) المناسبات + أعياد الميلاد */
@@ -2481,6 +2497,7 @@ document.addEventListener('change',e=>{
   if(t.id==='gfM'){if(t.value){state.gm=t.value;render()}}
   else if(t.id==='gfPD'){if(t.value){state.gd=t.value;render()}}
   else if(t.id==='gfLK'){state.glk=t.value;render()}
+  else if(t.id==='gfHym'&&can('cfg')){db.settings.gfHym=t.value;save();render()}
   else if(t.dataset.gfset&&can('cfg')){const v=Math.max(0,Math.floor(+t.value||0));db.settings[t.dataset.gfset]=v;save();render()}
   else if(t.dataset.gfpr&&can('cfg')){const it=gfDb().stock[t.dataset.gfpr];if(it){it.pr=Math.max(0,+t.value||0);save();render()}}
   else if(t.dataset.gfl&&can('cfg')){const it=gfDb().stock[t.dataset.gfl];if(it){it.low=Math.max(0,Math.floor(+t.value||0));save();render()}}
