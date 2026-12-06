@@ -366,13 +366,13 @@ function flat(d){
   Object.keys(d.nodup||{}).forEach(k=>m['n:'+k]='1');
   Object.keys(d.plan||{}).forEach(k=>m['p:'+k]=JSON.stringify(d.plan[k]));
   if(d.bg){['page','head'].forEach(k=>{if(d.bg[k]!==undefined)m['b:'+k]=d.bg[k]===''?'none':d.bg[k]});if(d.bg.op!=null)m['b:op']=String(d.bg.op)}
-  {const g=d.gf||{};Object.keys(g.stock||{}).forEach(k=>m['h:st:'+k]=JSON.stringify(g.stock[k]));Object.keys(g.log||{}).forEach(k=>m['h:lg:'+k]=JSON.stringify(g.log[k]));Object.keys(g.occ||{}).forEach(k=>m['h:oc:'+k]=JSON.stringify(g.occ[k]));Object.keys(g.pts||{}).forEach(dt=>Object.keys(g.pts[dt]).forEach(sid=>m['h:pt:'+dt+':'+sid]=JSON.stringify(g.pts[dt][sid])))}
+  {const g=d.gf||{};Object.keys(g.stock||{}).forEach(k=>m['h:st:'+k]=JSON.stringify(g.stock[k]));Object.keys(g.log||{}).forEach(k=>m['h:lg:'+k]=JSON.stringify(g.log[k]));Object.keys(g.occ||{}).forEach(k=>m['h:oc:'+k]=JSON.stringify(g.occ[k]));Object.keys(g.wk||{}).forEach(k=>m['h:wk:'+k]=JSON.stringify(g.wk[k]));Object.keys(g.pts||{}).forEach(dt=>Object.keys(g.pts[dt]).forEach(sid=>m['h:pt:'+dt+':'+sid]=JSON.stringify(g.pts[dt][sid])))}
   Object.keys(d.asg||{}).forEach(ws=>Object.keys(d.asg[ws]).forEach(id=>m['g:'+ws+':'+id]=d.asg[ws][id]));
-  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
+  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay','logClr','appUrl'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
   return m;
 }
 function unflat(m){
-  const o={students:[],att:{},ev:{},fu:[],users:[],asg:{},nodup:{},plan:{},bg:{},gf:{stock:{},pts:{},log:{},occ:{}},set:{}};
+  const o={students:[],att:{},ev:{},fu:[],users:[],asg:{},nodup:{},plan:{},bg:{},gf:{stock:{},pts:{},log:{},occ:{},wk:{}},set:{}};
   for(const k in m){const t=k[0],v=m[k];
     if(t==='s')o.students.push(JSON.parse(v));
     else if(t==='a'){const [,dt,id]=k.split(':');(o.att[dt]=o.att[dt]||{})[id]=v}
@@ -383,7 +383,7 @@ function unflat(m){
     else if(t==='p')o.plan[k.slice(2)]=JSON.parse(v);
     else if(t==='b'){const f=k.slice(2);o.bg[f]=v==='none'?'':(f==='op'?+v:v)}
     else if(t==='g'){const [,ws,id]=k.split(':');(o.asg[ws]=o.asg[ws]||{})[id]=v}
-    else if(t==='h'){const p=k.split(':');if(p[1]==='st')o.gf.stock[p[2]]=JSON.parse(v);else if(p[1]==='lg')o.gf.log[p[2]]=JSON.parse(v);else if(p[1]==='oc')o.gf.occ[p[2]]=JSON.parse(v);else if(p[1]==='pt')(o.gf.pts[p[2]]=o.gf.pts[p[2]]||{})[p[3]]=JSON.parse(v)}
+    else if(t==='h'){const p=k.split(':');if(p[1]==='st')o.gf.stock[p[2]]=JSON.parse(v);else if(p[1]==='lg')o.gf.log[p[2]]=JSON.parse(v);else if(p[1]==='oc')o.gf.occ[p[2]]=JSON.parse(v);else if(p[1]==='wk')o.gf.wk[p[2]]=JSON.parse(v);else if(p[1]==='pt')(o.gf.pts[p[2]]=o.gf.pts[p[2]]||{})[p[3]]=JSON.parse(v)}
     else if(t==='x')o.set[k.slice(2)]=JSON.parse(v);
   }
   return o;
@@ -1078,7 +1078,7 @@ const ACT_PERM={
   allP:'att',clearAtt:'att',setAtt:'att',
   goFu:'fu',fuNew:'fu',fuSave:'fu',fuClose:'fu',fuDone:'fu',fuDel:'fuDel',
   gneed:'msg',gsel:'msg',gwho:'msg',gpreset:'msg',gwa:'msg',gnext:'msg',gsmsone:'msg',gsms:'msg',gsmslog:'msg',gsmsno:'msg',gcopym:'msg',gcopyn:'msg',greset:'msg',
-  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',rmOpen:'cfg',rmWa:'cfg',rmMark:'cfg',rmNext:'cfg',rmCopy:'cfg',gfT:'gift',gfGo:'gift',gfAddOpen:'gift',gfAddGo:'gift',gfLogClearOpen:'cfg',gfLogClearGo:'cfg',gfExpPrint:'gift',gfGive:'gift',gfSheet:'gift',gfOccAdd:'gfOcc',gfStAdd:'gfStk',gfRestock:'gfStk',gfMan:'cfg',gfOccDel:'cfg',gfStDel:'cfg',gfUndo:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
+  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',lkOpen:'cfg',lkWa:'cfg',lkCopy:'cfg',rmOpen:'cfg',rmWa:'cfg',rmMark:'cfg',rmNext:'cfg',rmCopy:'cfg',gfT:'gift',gfGo:'gift',gfAddOpen:'gift',gfAddGo:'gift',gfLogClearOpen:'cfg',gfLogClearGo:'cfg',gfExpPrint:'gift',gfGive:'gift',gfSheet:'gift',gfOccAdd:'gfOcc',gfStAdd:'gfStk',gfRestock:'gfStk',gfMan:'cfg',gfOccDel:'cfg',gfStDel:'cfg',gfUndo:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
   mergeG:'stu',ignG:'stu',unIgn:'stu',unIgnAll:'stu',dupMergeForm:'stu',dateMgr:'cfg',dateMove:'cfg',dateDel:'cfg',bgClear:'cfg',bgDef:'cfg',saveSet:'cfg',exp:'cfg',csvStu:'cfg',sample:'cfg',wipe:'cfg',
   syncRules:'cfg',syncGen:'cfg',syncConnect:'cfg',syncPaste:'cfg',syncCode:'cfg',syncOff:'cfg'};
 const DIS_ACT=new Set(['setAtt']);
@@ -1203,7 +1203,7 @@ function accountCard(){
   <div class="row"><button class="btn" data-act="pwChange">🔑 تغيير كلمة السر</button><button class="btn dng" data-act="logout">🔒 تسجيل الخروج</button></div></div>`;
 }
 function usersCard(){
-  const rows=db.users.map(u=>`<tr><td>${av(u,28)}<b>${esc(u.name)}</b>${ME&&u.id===ME.id?' <span class="muted">(أنت)</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.un)}</td><td>${badgeRole(u.role)}</td><td>${u.on!==false?'<span class="badge" style="background:var(--okb);color:var(--ok)">فعّال</span>':'<span class="badge r">موقوف</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="userEdit" data-id="${u.id}">تعديل</button> <button class="btn sm dng" data-act="userDel" data-id="${u.id}">حذف</button></td></tr>`).join('');
+  const rows=db.users.map(u=>`<tr><td>${av(u,28)}<b>${esc(u.name)}</b>${ME&&u.id===ME.id?' <span class="muted">(أنت)</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.un)}</td><td>${badgeRole(u.role)}</td><td>${u.on!==false?'<span class="badge" style="background:var(--okb);color:var(--ok)">فعّال</span>':'<span class="badge r">موقوف</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="lkOpen" data-id="${u.id}">📲 رابط الدخول</button> <button class="btn sm" data-act="userEdit" data-id="${u.id}">تعديل</button> <button class="btn sm dng" data-act="userDel" data-id="${u.id}">حذف</button></td></tr>`).join('');
   const lm=+db.settings.lockMin||0;
   return `<div class="card"><h2>👥 المستخدمون والصلاحيات</h2>
   <div class="tw"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>الحالة</th><th></th></tr>${rows}</table></div>
@@ -1377,7 +1377,11 @@ document.addEventListener('click',e=>{
     case 'pwChange':pwForm();break;
     case 'pwSave':pwSave();break;
     case 'pwGen':{const i=$('#uP');if(i)i.value=genPw();break}
-    case 'logClear':if(confirm('مسح سجل النشاط على هذا الجهاز؟')){try{localStorage.removeItem(LOGK)}catch(x){}render()}break;
+    case 'logClear':{if(!confirm(SYNC&&SYNC.on?'مسح سجل النشاط من كل الأجهزة (المحلي والمشترك على السحابة)؟':'مسح سجل النشاط على هذا الجهاز؟'))break;
+  (async()=>{try{localStorage.removeItem(LOGK)}catch(x){}
+    LOGR=[];db.settings.logClr=Date.now()-1;save();
+    if(SYNC&&SYNC.on&&navigator.onLine){try{await fb('/log','DELETE')}catch(x){toast('⚠ تم المسح هنا لكن تعذّر مسح النسخة السحابية الآن')}}
+    logEv('مسح سجل النشاط');render();toast('تم مسح سجل النشاط ✓')})();break}
   }
 });
 document.addEventListener('change',e=>{
@@ -1781,7 +1785,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.14.0',APP_DATE='2026-12-06';
+const APP_VER='3.15.0',APP_DATE='2026-12-06';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2312,9 +2316,10 @@ document.addEventListener('change',e=>{
 const GF_MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const GF_K={att:'مواظبة',pts:'نقاط',bd:'عيد ميلاد',occ:'مناسبة',man:'يدوي','in':'توريد'};
 const gfMName=M=>{const p=String(M).split('-');return (GF_MN[+p[1]-1]||'')+' '+p[0]};
-function gfDb(){const g=(db.gf&&typeof db.gf==='object')?db.gf:(db.gf={});['stock','pts','log','occ'].forEach(k=>{if(!g[k]||typeof g[k]!=='object')g[k]={}});return g}
+function gfDb(){const g=(db.gf&&typeof db.gf==='object')?db.gf:(db.gf={});['stock','pts','log','occ','wk'].forEach(k=>{if(!g[k]||typeof g[k]!=='object')g[k]={}});return g}
 const gfMoney=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US')+' ج';
 const gfCanGive=k=>(k==='bd'||k==='occ')?can('gfOcc'):can('cfg');
+const gfMonM=()=>state.gmm||gfPrevMonth();
 const gfMon=()=>state.gm||(state.gm=today().slice(0,7));
 const gfRule=()=>({att:Math.min(100,Math.max(1,+db.settings.gfAtt||75)),pts:Math.max(1,+db.settings.gfPts||30),top:Math.max(0,+db.settings.gfTop||0)});
 const gfStock=()=>Object.values(gfDb().stock).sort((a,b)=>String(a.n).localeCompare(String(b.n),'ar'));
@@ -2334,7 +2339,12 @@ function gfPtsM(M){
   Object.keys(p).filter(d=>d.startsWith(M)).forEach(d=>Object.keys(p[d]).forEach(sid=>{const x=p[d][sid]||{},o=r[sid]=r[sid]||{h:0,i:0,bh:0,bi:0};o.bh+=+x.h||0;o.bi+=+x.i||0;o.h+=+x.h||0;o.i+=+x.i||0}));
   return r;
 }
-const gfEligAtt=M=>{const R=gfRule();return monthRows(M).filter(r=>r.tot>0&&r.pct>=R.att)};
+const gfWkDates=M=>{const y=+M.slice(0,4),mo=+M.slice(5)-1,md=(typeof meetDay==='function')?meetDay():5,o=[];for(let d=new Date(y,mo,1,12);d.getMonth()===mo;d.setDate(d.getDate()+1))if(d.getDay()===md)o.push(ymd(d));return o};
+const gfWeeks=M=>{const w=+gfDb().wk[M];return w>0?w:gfWkDates(M).length};
+const gfNextM=M=>{const y=+M.slice(0,4),m=+M.slice(5);return m===12?(y+1)+'-01':y+'-'+String(m+1).padStart(2,'0')};
+const gfFirstMeet=M=>(gfWkDates(gfNextM(M))[0])||'';
+const gfAttReq=M=>Math.max(1,Math.ceil(gfWeeks(M)*gfRule().att/100-1e-9));
+const gfEligAtt=M=>{const q=gfAttReq(M),W=gfWeeks(M);return monthRows(M).filter(r=>r.p>=q).map(r=>Object.assign({W,q},r))};
 function gfPrevMonth(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 
 function gfGive(k,m,sids,gid,why){
@@ -2360,7 +2370,7 @@ const gfChk=(sid,why,done,k)=>done?`<span class="badge g">🎁 ${esc(done.g)} �
 const gfRankM=['🥇','🥈','🥉'];
 
 function vGifts(){
-  const t=state.gt||'m',M=gfMon(),low=gfLow();
+  const t=state.gt||'m',M=t==='m'?gfMonM():gfMon(),low=gfLow();
   const tabs=[['m','🗓 مواظبة الشهر'],['p','⭐ النقاط'],['o','🎉 المناسبات'],['s','📦 المخزون'],['l','📜 السجل'],['x','💰 المصروفات']];
   const head=`<div class="card"><div class="row sp"><h2 style="margin:0">🎁 الهدايا</h2>${(t==='m'||t==='p'||t==='o'||t==='x')?`<div class="row"><label style="margin:0">الشهر</label><input type="month" id="gfM" value="${M}"></div>`:''}</div>
   <div class="tg" style="margin-top:10px;flex-wrap:wrap">${tabs.map(x=>`<button class="${t===x[0]?'P on':''}" data-act="gfT" data-v="${x[0]}">${x[1]}${x[0]==='s'&&low.length?` <span class="badge r">${low.length}</span>`:''}</button>`).join('')}</div>
@@ -2370,12 +2380,14 @@ function vGifts(){
 
 /* 1) مواظبة الشهر */
 function gfViewM(M){
-  const R=gfRule(),rows=monthRows(M).filter(r=>r.tot>0),el=rows.filter(r=>r.pct>=R.att);
-  const sess=sessions().filter(d=>d.startsWith(M)).length,why='مواظبة '+gfMName(M);
-  const pend=el.filter(r=>!gfDone('att',M,r.s.id)).length;
+  const R=gfRule(),el=gfEligAtt(M),W=gfWeeks(M),q=gfAttReq(M),why='مواظبة '+gfMName(M),fm=gfFirstMeet(M),td=today();
+  const pend=el.filter(r=>!gfDone('att',M,r.s.id)).length,sess=sessions().filter(d=>d.startsWith(M)).length;
+  const due=fm?(td>=fm?'<span class="badge g">حان موعد التسليم</span>':'<span class="badge y">يتبقى '+Math.max(0,Math.round((new Date(fm+'T12:00:00')-new Date(td+'T12:00:00'))/864e5))+' يوم</span>'):'';
+  const wk=can('cfg')?`<input type="number" min="1" max="6" data-gfwk="${M}" value="${W}" style="width:60px">`:`<b>${W}</b>`;
   return `<div class="card"><div class="row sp"><h3 style="margin:0">هدايا المواظبة — ${gfMName(M)}</h3><span class="row"><label style="margin:0">الحد الأدنى للحضور</label>${can('cfg')?`<input type="number" min="1" max="100" data-gfset="gfAtt" value="${R.att}" style="width:70px">`:`<b>${R.att}</b>`} %</span></div>
-  <p class="muted" style="margin:6px 0 0">${sess?`عدد الاجتماعات المسجّلة في الشهر: <b>${sess}</b> • المستحقون: <b>${el.length}</b> • لم يستلموا: <b>${pend}</b>`:'لا توجد اجتماعات مسجّلة في هذا الشهر بعد.'}</p></div>
-  <div class="card" data-gfbox>${el.length?el.sort((a,b)=>b.pct-a.pct||a.s.name.localeCompare(b.s.name,'ar')).map(r=>`<div class="asr"><div style="flex:1;min-width:150px"><b>${esc(r.s.name)}</b> ${grBadge(r.s)}<div class="muted" style="font-size:12px">حضر ${r.p} من ${r.tot} • ${r.pct}%</div></div>${gfChk(r.s.id,why,gfDone('att',M,r.s.id),'att')}</div>`).join('')+'':'<div class="empty">لا يوجد مستحقون بعد حسب الحد الأدنى للحضور</div>'}${gfGiveBar('att',M,why,null,pend>0)}</div>`;
+  <p class="muted" style="margin:6px 0 0">عدد أسابيع الشهر (أيام ${DAYS_AR[meetDay()]}): ${wk} • المطلوب حضوره: <b>${q}</b> أسبوع • اجتماعات مسجّلة: <b>${sess}</b> • المستحقون: <b>${el.length}</b> • لم يستلموا: <b>${pend}</b></p>
+  <p style="margin:6px 0 0">🗓 تُسلَّم هدايا مواظبة ${gfMName(M)} في <b>أول أسبوع من ${gfMName(gfNextM(M))}</b>${fm?' (أول اجتماع: '+fd(fm)+')':''} ${due}</p></div>
+  <div class="card" data-gfbox>${el.length?el.sort((a,b)=>b.p-a.p||a.s.name.localeCompare(b.s.name,'ar')).map(r=>`<div class="asr"><div style="flex:1;min-width:150px"><b>${esc(r.s.name)}</b> ${grBadge(r.s)}<div class="muted" style="font-size:12px">حضر ${r.p} من ${r.W} أسبوع</div></div>${gfChk(r.s.id,why,gfDone('att',M,r.s.id),'att')}</div>`).join(''):'<div class="empty">لا يوجد مستحقون بعد حسب عدد الأسابيع والحد الأدنى للحضور</div>'}${gfGiveBar('att',M,why,null,pend>0)}</div>`;
 }
 
 /* 2) النقاط */
@@ -2451,9 +2463,9 @@ function gfViewX(M){
 /* بطاقة الصفحة الرئيسية */
 function gfCard(){
   if(!can('gift'))return '';
-  const low=gfLow(),P=gfPrevMonth(),hasS=sessions().some(d=>d.startsWith(P)),pend=hasS?gfEligAtt(P).filter(r=>!gfDone('att',P,r.s.id)).length:0;
+  const low=gfLow(),P=gfPrevMonth(),hasS=sessions().some(d=>d.startsWith(P)),pend=hasS?gfEligAtt(P).filter(r=>!gfDone('att',P,r.s.id)).length:0,fm=gfFirstMeet(P);
   if(!low.length&&!pend)return '';
-  return `<div class="card"><div class="row sp"><b>🎁 الهدايا</b><button class="btn sm" data-act="gfGo">فتح</button></div>${pend?`<div style="margin-top:6px"><span class="badge y">${pend}</span> مستحق لهدية مواظبة ${gfMName(P)} لم يستلم بعد</div>`:''}${low.length?`<div style="margin-top:6px"><span class="badge r">⚠ مخزون منخفض</span> ${low.map(x=>esc(x.n)+' ('+(+x.q||0)+')').join('، ')}</div>`:''}</div>`;
+  return `<div class="card"><div class="row sp"><b>🎁 الهدايا</b><button class="btn sm" data-act="gfGo">فتح</button></div>${pend?`<div style="margin-top:6px"><span class="badge y">${pend}</span> مستحق لهدية مواظبة ${gfMName(P)} لم يستلم بعد${fm?' — موعد التسليم: أول اجتماع '+fd(fm)+(today()>fm?' (متأخر)':''):''}</div>`:''}${low.length?`<div style="margin-top:6px"><span class="badge r">⚠ مخزون منخفض</span> ${low.map(x=>esc(x.n)+' ('+(+x.q||0)+')').join('، ')}</div>`:''}</div>`;
 }
 
 /* الأحداث */
@@ -2527,10 +2539,11 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='gfAddQ'){const q=e.target.value.trim();document.querySelectorAll('#gfAddList [data-n]').forEach(r=>{r.style.display=(!q||r.dataset.n.includes(q))?'':'none'})}});
 document.addEventListener('change',e=>{
   const t=e.target;if(!t||!t.matches)return;
-  if(t.id==='gfM'){if(t.value){state.gm=t.value;render()}}
+  if(t.id==='gfM'){if(t.value){if((state.gt||'m')==='m')state.gmm=t.value;else state.gm=t.value;render()}}
   else if(t.id==='gfPD'){if(t.value){state.gd=t.value;render()}}
   else if(t.id==='gfLK'){state.glk=t.value;render()}
   else if(t.id==='gfHym'&&can('cfg')){db.settings.gfHym=t.value;save();render()}
+  else if(t.dataset.gfwk&&can('cfg')){const v=Math.floor(+t.value);const g=gfDb();if(v>0&&v<=6)g.wk[t.dataset.gfwk]=v;else delete g.wk[t.dataset.gfwk];save();render()}
   else if(t.dataset.gfset&&can('cfg')){const v=Math.max(0,Math.floor(+t.value||0));db.settings[t.dataset.gfset]=v;save();render()}
   else if(t.dataset.gfpr&&can('cfg')){const it=gfDb().stock[t.dataset.gfpr];if(it){it.pr=Math.max(0,+t.value||0);save();render()}}
   else if(t.dataset.gfl&&can('cfg')){const it=gfDb().stock[t.dataset.gfl];if(it){it.low=Math.max(0,Math.floor(+t.value||0));save();render()}}
@@ -2616,6 +2629,59 @@ document.addEventListener('click',e=>{
   rmMark(u.id);render();rmOpen();
 });
 document.addEventListener('change',e=>{if(e.target.id==='srvDayS'&&can('cfg')){db.settings.srvRemDay=+e.target.value;save();render();toast('تم الحفظ ✓')}});
+
+/* ===== رابط تسجيل الدخول للخدام (واتساب / نسخ) ===== */
+let LK=null;
+function lkBase(){const s=(db.settings.appUrl||'').trim();if(s)return s;return /^https?:$/.test(location.protocol)?location.href.split('#')[0].split('?')[0]:''}
+function lkOpen(id){
+  const u=db.users.find(x=>x.id===id);if(!u)return;LK={id,pw:''};const base=lkBase(),on=!!(SYNC&&SYNC.on);
+  openM(`<div class="row sp"><h2 style="margin:0">📲 رابط الدخول — ${esc(u.name)}</h2><button class="btn sm" data-act="closeM">✕</button></div>
+  <div class="f" style="margin-top:10px"><label>رابط النظام (الموقع المرفوع عليه)</label><input id="lkUrl" dir="ltr" value="${esc(base)}" placeholder="https://..." style="width:100%"></div>
+  ${base?'':'<p class="badge r" style="white-space:normal">الملف مفتوح من الجهاز مباشرةً. ارفع النظام على موقع (رابط https) ثم اكتب رابطه هنا.</p>'}
+  <div class="f"><label><input type="radio" name="lkM" value="join" ${on?'checked':'disabled'}> رابط دخول <b>+ ربط جهاز جديد</b> ببيانات النظام (للخادم اللي أول مرة يفتح)</label>
+  <label><input type="radio" name="lkM" value="only" ${on?'':'checked'}> رابط دخول فقط (للجهاز المربوط بالفعل)</label></div>
+  ${on?'<p class="muted" style="margin:4px 0;font-size:12px">⚠ الرابط مع الربط يحتوي مفتاح غرفة البيانات — أرسله للخادم نفسه فقط ولا تضعه في جروب عام.</p>':'<p class="muted" style="margin:4px 0;font-size:12px">الربط التلقائي يحتاج تفعيل المزامنة بين الأجهزة أولًا.</p>'}
+  <div class="f"><label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="lkPw"> إنشاء كلمة سر مؤقتة وإرسالها (تستبدل كلمة السر الحالية للخادم، وينصحه يغيّرها من «حسابي»)</label></div>
+  <div class="row" style="margin-top:10px">${u.ph?'<button class="btn pri" data-act="lkWa">📲 إرسال واتساب</button>':'<span class="muted">لا يوجد رقم موبايل — أضفه من تعديل الخادم</span>'}<button class="btn" data-act="lkCopy">📋 نسخ الرسالة</button></div>`);
+}
+async function lkMsg(){
+  const u=db.users.find(x=>x.id===(LK||{}).id);if(!u)return null;
+  const url=($('#lkUrl').value||'').trim().replace(/[#?].*$/,'');
+  if(!/^https?:\/\//i.test(url)){toast('اكتب رابط النظام (https://...)');return null}
+  db.settings.appUrl=url;
+  const join=(document.querySelector('input[name="lkM"]:checked')||{}).value==='join'&&SYNC&&SYNC.on;
+  const P=new URLSearchParams();if(join)P.set('yt',syncCodeOf().slice(4));P.set('u',u.un);
+  let pwLine='كلمة السر: يسلّمها لك أمين المرحلة';
+  if($('#lkPw').checked){
+    if(!LK.pw){LK.pw=genPw();const p=await mkPw(LK.pw);u.salt=p.salt;u.h=p.h;logEv('رابط دخول + كلمة سر مؤقتة للمستخدم: '+u.name)}
+    pwLine='كلمة السر المؤقتة: '+LK.pw+'\n(غيّرها بعد الدخول من «حسابي» ← تغيير كلمة السر)';
+  }else logEv('إرسال رابط دخول للمستخدم: '+u.name);
+  save();
+  return ['سلام ونعمة يا '+(u.name||'').split(' ')[0]+' 🌿','رابط الدخول لنظام متابعة '+db.settings.cls+':',url+'#'+P.toString(),'','اسم المستخدم: '+u.un,pwLine,'','افتح الرابط من Chrome أو Safari، ويمكنك إضافته للشاشة الرئيسية.'].join('\n');
+}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-act="lkOpen"],[data-act="lkWa"],[data-act="lkCopy"]');if(!t)return;
+  if(secOn()&&!ME)return;if(!can('cfg'))return;const a=t.dataset.act;
+  if(a==='lkOpen'){lkOpen(t.dataset.id);return}
+  const m=await lkMsg();if(!m)return;
+  if(a==='lkCopy')copyT(m);
+  else{const u=db.users.find(x=>x.id===LK.id);if(u&&u.ph)window.open('https://wa.me/'+waNum(u.ph)+'?text='+encodeURIComponent(m),'_blank')}
+});
+/* فتح رابط الدعوة: تعبئة اسم المستخدم + (اختياري) ربط الجهاز بالمزامنة */
+function lkBoot(){
+  try{
+    const h=location.hash||'';if(h.indexOf('yt=')<0&&h.indexOf('u=')<0)return;
+    const P=new URLSearchParams(h.slice(1)),u=P.get('u'),yt=P.get('yt');
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+    if(u)try{localStorage.setItem(LUK,u)}catch(e){}
+    if(yt&&!(SYNC&&SYNC.on)){
+      setTimeout(async()=>{
+        if(!confirm('رابط دعوة: سيتم ربط هذا الجهاز ببيانات النظام ليتمكن من تسجيل الدخول. متابعة؟'))return;
+        try{const o=JSON.parse(decodeURIComponent(escape(atob(yt))));await connectSync(o.u,o.r,o.p);render()}catch(x){toast('رابط الدعوة غير صالح أو منتهي')}
+      },700);
+    }
+  }catch(e){}
+}
 
 /* توزيع الخطة تلقائيًا على الخدام */
 function planAutoForm(){
@@ -2800,14 +2866,14 @@ async function logPull(force){
     LOGR=out;}catch(e){}
   logDraw();
 }
-function allLog(){const m=new Map();getLog().forEach(x=>m.set(x.t+'|'+x.u+'|'+x.e,x));LOGR.forEach(x=>m.set(x.t+'|'+x.u+'|'+x.e,x));return [...m.values()].sort((a,b)=>b.t-a.t).slice(0,60)}
+function allLog(){const m=new Map(),c=+db.settings.logClr||0;getLog().forEach(x=>m.set(x.t+'|'+x.u+'|'+x.e,x));LOGR.forEach(x=>m.set(x.t+'|'+x.u+'|'+x.e,x));return [...m.values()].filter(x=>x.t>c).sort((a,b)=>b.t-a.t).slice(0,60)}
 function logRows(){
   const l=allLog(),sh=SYNC&&SYNC.on,dt=t=>{const d=new Date(t);return fd(ymd(d))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
   return l.length?`<div class="tw"><table>${l.map(x=>`<tr><td style="white-space:nowrap">${dt(x.t)}</td><td>${esc(x.u)}</td><td>${esc(x.e)}</td>${sh?`<td class="muted" style="font-size:12px">${esc(x.dn||'')}</td>`:''}</tr>`).join('')}</table></div>`:'<span class="muted">لا يوجد</span>';
 }
 function logDraw(){const b=$('#logBox');if(b)b.innerHTML=logRows()}
 function logCard(){
-  return `<div class="card"><h2>📜 سجل النشاط</h2><p class="muted" style="margin-top:0">${SYNC&&SYNC.on?'مشترك بين كل الأجهزة (آخر 3 أيام) مع اسم الجهاز، مع ما سُجّل على هذا الجهاز.':'آخر العمليات الحساسة على هذا الجهاز فقط.'} (دخول، محاولات فاشلة، تصدير، حذف، دمج، تغيير المستخدمين).</p><div id="logBox">${logRows()}</div>${getLog().length?'<div class="row" style="margin-top:8px"><button class="btn sm dng" data-act="logClear">مسح السجل المحلي</button></div>':''}</div>`;
+  return `<div class="card"><h2>📜 سجل النشاط</h2><p class="muted" style="margin-top:0">${SYNC&&SYNC.on?'مشترك بين كل الأجهزة (آخر 3 أيام) مع اسم الجهاز، مع ما سُجّل على هذا الجهاز.':'آخر العمليات الحساسة على هذا الجهاز فقط.'} (دخول، محاولات فاشلة، تصدير، حذف، دمج، تغيير المستخدمين).</p><div id="logBox">${logRows()}</div>${allLog().length?'<div class="row" style="margin-top:8px"><button class="btn sm dng" data-act="logClear">🗑 مسح السجل'+(SYNC&&SYNC.on?' (كل الأجهزة)':'')+'</button></div>':''}</div>`;
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
@@ -2887,7 +2953,7 @@ function pwaInstall(){
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act="pwaInstall"]');if(t)pwaInstall()});
 
 applyBG();
-authInit();syncAuto();applyTheme();render();syncInit();
+lkBoot();authInit();syncAuto();applyTheme();render();syncInit();
 {const t=(!secOn()||ME)?upBd().filter(x=>x.b.days===0):[];if(t.length)setTimeout(()=>toast('🎂 النهاردة عيد ميلاد '+t.map(x=>x.s.name.split(' ')[0]).join(' و ')),700)}
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
