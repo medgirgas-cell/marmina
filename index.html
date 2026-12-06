@@ -1078,7 +1078,7 @@ const ACT_PERM={
   allP:'att',clearAtt:'att',setAtt:'att',
   goFu:'fu',fuNew:'fu',fuSave:'fu',fuClose:'fu',fuDone:'fu',fuDel:'fuDel',
   gneed:'msg',gsel:'msg',gwho:'msg',gpreset:'msg',gwa:'msg',gnext:'msg',gsmsone:'msg',gsms:'msg',gsmslog:'msg',gsmsno:'msg',gcopym:'msg',gcopyn:'msg',greset:'msg',
-  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',rmOpen:'cfg',rmWa:'cfg',rmMark:'cfg',rmNext:'cfg',rmCopy:'cfg',gfT:'gift',gfGo:'gift',gfExpPrint:'gift',gfGive:'gift',gfSheet:'gift',gfOccAdd:'gfOcc',gfStAdd:'gfStk',gfRestock:'gfStk',gfMan:'cfg',gfOccDel:'cfg',gfStDel:'cfg',gfUndo:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
+  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',rmOpen:'cfg',rmWa:'cfg',rmMark:'cfg',rmNext:'cfg',rmCopy:'cfg',gfT:'gift',gfGo:'gift',gfAddOpen:'gift',gfAddGo:'gift',gfLogClearOpen:'cfg',gfLogClearGo:'cfg',gfExpPrint:'gift',gfGive:'gift',gfSheet:'gift',gfOccAdd:'gfOcc',gfStAdd:'gfStk',gfRestock:'gfStk',gfMan:'cfg',gfOccDel:'cfg',gfStDel:'cfg',gfUndo:'cfg',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
   mergeG:'stu',ignG:'stu',unIgn:'stu',unIgnAll:'stu',dupMergeForm:'stu',dateMgr:'cfg',dateMove:'cfg',dateDel:'cfg',bgClear:'cfg',bgDef:'cfg',saveSet:'cfg',exp:'cfg',csvStu:'cfg',sample:'cfg',wipe:'cfg',
   syncRules:'cfg',syncGen:'cfg',syncConnect:'cfg',syncPaste:'cfg',syncCode:'cfg',syncOff:'cfg'};
 const DIS_ACT=new Set(['setAtt']);
@@ -1781,7 +1781,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.13.0',APP_DATE='2026-12-05';
+const APP_VER='3.14.0',APP_DATE='2026-12-06';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2350,11 +2350,11 @@ function gfGive(k,m,sids,gid,why){
   logEv('تسليم هدايا ('+(GF_K[k]||k)+'): '+todo.length);
   save();render();toast('تم تسجيل تسليم '+todo.length+' هدية ✓'+((+it.q||0)<=(+it.low||0)?' — ⚠ المخزون منخفض':''));return true;
 }
-function gfGiveBar(k,m,why,lab){
+function gfGiveBar(k,m,why,lab,hp){
   if(!gfCanGive(k))return '';
   const st=gfStock().filter(x=>(+x.q||0)>0);
   if(!st.length)return '<div class="badge y" style="margin-top:10px">لا توجد هدايا متاحة في المخزون — أضفها من تبويب 📦 المخزون</div>';
-  return `<div class="row" style="margin-top:10px"><select class="gfG">${st.map(x=>`<option value="${x.id}">${esc(x.n)} (متاح ${x.q}${x.pr?' • '+gfMoney(x.pr):''})</option>`).join('')}</select><button class="btn pri" data-act="gfGive" data-k="${k}" data-m="${esc(m)}" data-why="${esc(why)}">🎁 ${lab||'تسجيل التسليم للمحدّدين'}</button><button class="btn" data-act="gfSheet" data-k="${k}" data-m="${esc(m)}" data-why="${esc(why)}">🖨 كشف استلام</button></div>`;
+  return `<div class="row" style="margin-top:10px"><select class="gfG">${st.map(x=>`<option value="${x.id}">${esc(x.n)} (متاح ${x.q}${x.pr?' • '+gfMoney(x.pr):''})</option>`).join('')}</select><button class="btn pri" data-act="gfGive" data-k="${k}" data-m="${esc(m)}" data-why="${esc(why)}" ${hp===false?'disabled':''}>🎁 ${lab||'تسليم للمحدّدين'}</button><button class="btn" data-act="gfAddOpen" data-k="${k}" data-m="${esc(m)}" data-why="${esc(why)}">➕ إضافة آخرين</button><button class="btn" data-act="gfSheet" data-k="${k}" data-m="${esc(m)}" data-why="${esc(why)}">🖨 كشف استلام</button></div>`;
 }
 const gfChk=(sid,why,done,k)=>done?`<span class="badge g">🎁 ${esc(done.g)} • ${fd(done.d)}</span>`:(k&&!gfCanGive(k))?'<span class="badge">لم يستلم</span>':`<label style="display:inline-flex;gap:5px;align-items:center;margin:0;color:var(--tx)"><input type="checkbox" class="gfSel" value="${sid}" data-w="${esc(why)}" checked> تسليم</label>`;
 const gfRankM=['🥇','🥈','🥉'];
@@ -2375,7 +2375,7 @@ function gfViewM(M){
   const pend=el.filter(r=>!gfDone('att',M,r.s.id)).length;
   return `<div class="card"><div class="row sp"><h3 style="margin:0">هدايا المواظبة — ${gfMName(M)}</h3><span class="row"><label style="margin:0">الحد الأدنى للحضور</label>${can('cfg')?`<input type="number" min="1" max="100" data-gfset="gfAtt" value="${R.att}" style="width:70px">`:`<b>${R.att}</b>`} %</span></div>
   <p class="muted" style="margin:6px 0 0">${sess?`عدد الاجتماعات المسجّلة في الشهر: <b>${sess}</b> • المستحقون: <b>${el.length}</b> • لم يستلموا: <b>${pend}</b>`:'لا توجد اجتماعات مسجّلة في هذا الشهر بعد.'}</p></div>
-  <div class="card" data-gfbox>${el.length?el.sort((a,b)=>b.pct-a.pct||a.s.name.localeCompare(b.s.name,'ar')).map(r=>`<div class="asr"><div style="flex:1;min-width:150px"><b>${esc(r.s.name)}</b> ${grBadge(r.s)}<div class="muted" style="font-size:12px">حضر ${r.p} من ${r.tot} • ${r.pct}%</div></div>${gfChk(r.s.id,why,gfDone('att',M,r.s.id),'att')}</div>`).join('')+(pend?gfGiveBar('att',M,why):''):'<div class="empty">لا يوجد مستحقون بعد حسب الحد الأدنى للحضور</div>'}</div>`;
+  <div class="card" data-gfbox>${el.length?el.sort((a,b)=>b.pct-a.pct||a.s.name.localeCompare(b.s.name,'ar')).map(r=>`<div class="asr"><div style="flex:1;min-width:150px"><b>${esc(r.s.name)}</b> ${grBadge(r.s)}<div class="muted" style="font-size:12px">حضر ${r.p} من ${r.tot} • ${r.pct}%</div></div>${gfChk(r.s.id,why,gfDone('att',M,r.s.id),'att')}</div>`).join('')+'':'<div class="empty">لا يوجد مستحقون بعد حسب الحد الأدنى للحضور</div>'}${gfGiveBar('att',M,why,null,pend>0)}</div>`;
 }
 
 /* 2) النقاط */
@@ -2386,7 +2386,7 @@ function gfBoardHtml(M){
   const hl=db.settings.gfHym!=='h',cell=(v,b)=>v+(b?` <small class="muted">(+${b})</small>`:'');
   return `<div class="row sp"><h3 style="margin:0">ترتيب النقاط — ${gfMName(M)}</h3><span class="row"><label style="margin:0">الحد الأدنى</label>${can('cfg')?`<input type="number" min="1" data-gfset="gfPts" value="${R.pts}" style="width:70px">`:`<b>${R.pts}</b>`}<label style="margin:0">عدد الفائزين (٠ = كل من بلغ الحد)</label>${can('cfg')?`<input type="number" min="0" data-gfset="gfTop" value="${R.top}" style="width:70px">`:`<b>${R.top}</b>`}</span></div>
   <p class="muted" style="margin:6px 0">النقاط تُحسب تلقائيًا من <b>تبويب التقييم</b> (${ds} أسبوع مُقيَّم هذا الشهر): الترانيم = حفظ الترانيم${hl?' + الألحان':''}، والتفاعل = الاستجابة. الحد الأقصى الممكن حتى الآن: <b>${ds*(hl?15:10)}</b> نقطة.</p>
-  <div data-gfbox>${all.length?`<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>ترانيم</th><th>تفاعل</th><th>المجموع</th><th>الهدية</th></tr>${all.map((x,i)=>{const w=win.includes(x);return `<tr><td>${gfRankM[i]||i+1}</td><td>${esc(x.s.name)}</td><td>${cell(x.h,x.bh)}</td><td>${cell(x.i,x.bi)}</td><td><b>${x.t}</b></td><td>${w?gfChk(x.s.id,why+(i<3?' — المركز '+(i+1):''),gfDone('pts',M,x.s.id),'pts'):'<span class="muted">—</span>'}</td></tr>`}).join('')}</table></div>${pend?gfGiveBar('pts',M,why):''}`:'<div class="empty">لا توجد نقاط هذا الشهر — سجّل التقييم الأسبوعي من تبويب التقييم</div>'}</div>`;
+  <div data-gfbox>${all.length?`<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>ترانيم</th><th>تفاعل</th><th>المجموع</th><th>الهدية</th></tr>${all.map((x,i)=>{const w=win.includes(x);return `<tr><td>${gfRankM[i]||i+1}</td><td>${esc(x.s.name)}</td><td>${cell(x.h,x.bh)}</td><td>${cell(x.i,x.bi)}</td><td><b>${x.t}</b></td><td>${w?gfChk(x.s.id,why+(i<3?' — المركز '+(i+1):''),gfDone('pts',M,x.s.id),'pts'):'<span class="muted">—</span>'}</td></tr>`}).join('')}</table></div>`:'<div class="empty">لا توجد نقاط هذا الشهر — سجّل التقييم الأسبوعي من تبويب التقييم</div>'}${gfGiveBar('pts',M,why,null,pend>0)}</div>`;
 }
 function gfViewP(M){
   const d=state.gd||(state.gd=today()),pm=gfDb().pts[d]||{},att=db.att[d]||{},list=fsorted();
@@ -2402,12 +2402,12 @@ function gfViewO(M){
   const g=gfDb(),Y=M.slice(0,4),mm=M.slice(5),why='عيد ميلاد '+Y;
   const bds=sorted().filter(s=>s.birth&&s.birth.split('-')[1]===mm).sort((a,b)=>(+a.birth.split('-')[2])-(+b.birth.split('-')[2]));
   const occ=Object.values(g.occ).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
-  return `<div class="card" data-gfbox><h3 style="margin-top:0">🎂 أعياد ميلاد ${GF_MN[+mm-1]}</h3>${bds.length?bds.map(s=>`<div class="asr"><div style="flex:1;min-width:150px"><b>${esc(s.name)}</b> <span class="muted">${+s.birth.split('-')[2]}/${+mm}</span></div>${gfChk(s.id,why,gfDone('bd',Y,s.id),'bd')}</div>`).join('')+(bds.some(s=>!gfDone('bd',Y,s.id))?gfGiveBar('bd',Y,why):''):'<div class="empty">لا توجد أعياد ميلاد مسجّلة في هذا الشهر</div>'}</div>
+  return `<div class="card" data-gfbox><h3 style="margin-top:0">🎂 أعياد ميلاد ${GF_MN[+mm-1]}</h3>${bds.length?bds.map(s=>`<div class="asr"><div style="flex:1;min-width:150px"><b>${esc(s.name)}</b> <span class="muted">${+s.birth.split('-')[2]}/${+mm}</span></div>${gfChk(s.id,why,gfDone('bd',Y,s.id),'bd')}</div>`).join('')+'':'<div class="empty">لا توجد أعياد ميلاد مسجّلة في هذا الشهر</div>'}${gfGiveBar('bd',Y,why,null,bds.some(s=>!gfDone('bd',Y,s.id)))}</div>
   <div class="card"><h3 style="margin-top:0">🎉 مناسبات (أعياد، ختام، رحلات...)</h3>
   ${can('gfOcc')?`<div class="fg"><div><label>اسم المناسبة</label><input id="gfOn" placeholder="مثلًا: عيد الميلاد المجيد ٢٠٢٧"></div><div><label>التاريخ</label><input type="date" id="gfOd" value="${today()}"></div></div>
   <div style="margin-top:8px"><button class="btn pri" data-act="gfOccAdd">+ إضافة مناسبة</button></div>`:'<span class="muted">عرض فقط</span>'}</div>
   ${occ.map(o=>{const w=o.n;return `<div class="card" data-gfbox><div class="row sp"><b>${esc(o.n)} <span class="muted">${fd(o.d)}</span></b><button class="btn sm dng" data-act="gfOccDel" data-id="${o.id}">حذف المناسبة</button></div>
-  ${sorted().map(s=>`<div class="asr"><div style="flex:1;min-width:150px">${esc(s.name)}</div>${gfChk(s.id,w,gfDone('occ',o.id,s.id),'occ')}</div>`).join('')}${gfGiveBar('occ',o.id,w)}</div>`}).join('')}`;
+  ${sorted().map(s=>`<div class="asr"><div style="flex:1;min-width:150px">${esc(s.name)}</div>${gfChk(s.id,w,gfDone('occ',o.id,s.id),'occ')}</div>`).join('')}${gfGiveBar('occ',o.id,w,null,sorted().some(s=>!gfDone('occ',o.id,s.id)))}</div>`}).join('')}`;
 }
 
 /* 4) المخزون */
@@ -2423,7 +2423,7 @@ function gfViewL(){
   const g=gfDb(),f=state.glk||'',list=Object.values(g.log).filter(x=>!f||x.k===f).sort((a,b)=>String(b.d).localeCompare(String(a.d))||String(b.id).localeCompare(String(a.id))).slice(0,300);
   const st=gfStock().filter(x=>(+x.q||0)>0);
   return `<div class="card"><h3 style="margin-top:0">تسجيل هدية يدوية</h3>${!can('cfg')?'<span class="muted">لأمين المرحلة فقط</span>':st.length?`<div data-gfbox><div class="fg"><div><label>الشاب</label><select id="gfMs">${sorted().map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div><div><label>الهدية</label><select class="gfG">${st.map(x=>`<option value="${x.id}">${esc(x.n)} (متاح ${x.q})</option>`).join('')}</select></div><div><label>السبب / ملاحظة</label><input id="gfMw" placeholder="اختياري"></div></div><div style="margin-top:8px"><button class="btn pri" data-act="gfMan">🎁 تسجيل</button></div></div>`:'<span class="muted">أضف هدايا للمخزون أولًا</span>'}</div>
-  <div class="card"><div class="row sp"><h3 style="margin:0">سجل الهدايا</h3><select id="gfLK"><option value="">كل الأنواع</option>${Object.keys(GF_K).map(k=>`<option value="${k}" ${f===k?'selected':''}>${GF_K[k]}</option>`).join('')}</select></div>
+  <div class="card"><div class="row sp"><h3 style="margin:0">سجل الهدايا</h3>${can('cfg')?'<button class="btn sm dng" data-act="gfLogClearOpen">🗑 مسح السجل</button>':''}<select id="gfLK"><option value="">كل الأنواع</option>${Object.keys(GF_K).map(k=>`<option value="${k}" ${f===k?'selected':''}>${GF_K[k]}</option>`).join('')}</select></div>
   ${list.length?`<div class="tw"><table><tr><th>التاريخ</th><th>النوع</th><th>الشاب</th><th>الهدية</th><th>القيمة</th><th>التفاصيل</th><th></th></tr>${list.map(x=>`<tr><td>${fd(x.d)}</td><td><span class="badge">${GF_K[x.k]||x.k}</span></td><td>${x.k==='in'?'—':esc(x.nm)}</td><td>${esc(x.g)}${x.k==='in'?' (+'+(+x.n||0)+')':''}</td><td>${x.k==='in'?((+x.pr||0)?gfMoney((+x.n||0)*(+x.pr||0)):'—'):((+x.v||0)?gfMoney(x.v):'—')}</td><td class="muted">${esc(x.why||'')}${x.by?' • '+esc(x.by):''}</td><td><button class="btn sm dng" data-act="gfUndo" data-id="${x.id}">تراجع</button></td></tr>`).join('')}</table></div>`:'<div class="empty">لا توجد سجلات بعد</div>'}</div>`;
 }
 
@@ -2457,13 +2457,45 @@ function gfCard(){
 }
 
 /* الأحداث */
-const GF_ACTS=new Set(['gfExpPrint','gfT','gfGo','gfGive','gfSheet','gfOccAdd','gfOccDel','gfStAdd','gfRestock','gfStDel','gfUndo','gfMan']);
+let GF_ADD=null;
+const GF_ACTS=new Set(['gfAddOpen','gfAddGo','gfLogClearOpen','gfLogClearGo','gfExpPrint','gfT','gfGo','gfGive','gfSheet','gfOccAdd','gfOccDel','gfStAdd','gfRestock','gfStDel','gfUndo','gfMan']);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t||!GF_ACTS.has(t.dataset.act))return;
   if(secOn()&&!ME)return;const a=t.dataset.act,id=t.dataset.id,g=gfDb();
   if(!can(ACT_PERM[a]||'gift'))return;
   const box=t.closest('[data-gfbox]');
   if(a==='gfT'){state.gt=t.dataset.v;render()}
+  else if(a==='gfAddOpen'){
+    const k=t.dataset.k,m=t.dataset.m;if(!gfCanGive(k)){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
+    const st=gfStock().filter(x=>(+x.q||0)>0);if(!st.length){toast('لا توجد هدايا متاحة في المخزون');return}
+    GF_ADD={k,m,why:t.dataset.why};const avail=sorted().filter(s=>!gfDone(k,m,s.id));
+    openM(`<div class="row sp"><h2 style="margin:0">➕ إضافة آخرين للتسليم</h2><button class="btn sm" data-act="closeM">✕</button></div>
+    <p class="muted" style="margin:6px 0">اختر مخدومين إضافيين غير المحدَّدين. تُسجَّل الكمية والقيمة في المخزون والسجل والمصروفات، ويُكتب «إضافي» بجانب السبب.</p>
+    <div class="fg"><div><label>الهدية</label><select id="gfGX">${st.map(x=>`<option value="${x.id}">${esc(x.n)} (متاح ${x.q}${x.pr?' • '+gfMoney(x.pr):''})</option>`).join('')}</select></div><div><label>بحث بالاسم</label><input id="gfAddQ" placeholder="اكتب جزءًا من الاسم"></div></div>
+    <div id="gfAddList" style="max-height:44vh;overflow:auto;margin:8px 0">${avail.length?avail.map(s=>`<label class="asr" data-n="${esc(s.name)}" style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" class="gfSelX" value="${s.id}"> ${esc(s.name)} ${grBadge(s)}</label>`).join(''):'<div class="empty">الكل استلم بالفعل</div>'}</div>
+    <div class="row"><button class="btn pri" data-act="gfAddGo">🎁 تسليم للمحدّدين</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
+  }
+  else if(a==='gfAddGo'){
+    if(!GF_ADD||!gfCanGive(GF_ADD.k))return;
+    const ids=[...document.querySelectorAll('.gfSelX:checked')].map(x=>x.value);
+    if(gfGive(GF_ADD.k,GF_ADD.m,ids,$('#gfGX').value,(GF_ADD.why||'')+' — إضافي'))closeM();
+  }
+  else if(a==='gfLogClearOpen'){
+    const n=Object.keys(g.log).length;
+    openM(`<div class="row sp"><h2 style="margin:0">🗑 مسح سجل الهدايا</h2><button class="btn sm" data-act="closeM">✕</button></div>
+    <p style="margin:8px 0">يوجد <b>${n}</b> سجل. <span class="badge r">تنبيه</span> المسح يحذف أثر التسليم السابق (من استلم يظهر مستحقًا من جديد)، ويشطب المبالغ من تقرير المصروفات، ولا يغيّر كميات المخزون. تُحفظ نسخة قبل المسح للتراجع من النسخ الاحتياطية.</p>
+    <div class="f"><label><input type="radio" name="gfClr" value="all" checked> مسح كل السجل</label></div>
+    <div class="f"><label><input type="radio" name="gfClr" value="before"> مسح السجلات قبل تاريخ</label> <input type="date" id="gfClrD" value="${today()}"></div>
+    <div class="row" style="margin-top:10px"><button class="btn dng" data-act="gfLogClearGo">🗑 تنفيذ المسح</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
+  }
+  else if(a==='gfLogClearGo'){
+    const mode=(document.querySelector('input[name="gfClr"]:checked')||{}).value||'all',dt=($('#gfClrD')||{}).value;
+    const ids=Object.keys(g.log).filter(i=>mode==='all'||(dt&&String(g.log[i].d)<dt));
+    if(!ids.length){toast('لا توجد سجلات مطابقة');return}
+    if(!confirm('تأكيد مسح '+ids.length+' سجل من سجل الهدايا؟ لا يمكن التراجع من داخل الصفحة.'))return;
+    snapBefore('مسح سجل الهدايا');ids.forEach(i=>delete g.log[i]);logEv('مسح سجل الهدايا: '+ids.length);
+    save();closeM();render();toast('تم مسح '+ids.length+' سجل ✓');
+  }
   else if(a==='gfExpPrint'){const M=gfMon(),D=gfExpData(M),th='border:1px solid #333;padding:7px',tb=(h,rows)=>`<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px"><tr>${h.map(x=>`<th style="${th};background:#eee">${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td style="${th}">${c}</td>`).join('')}</tr>`).join('')}</table>`;showPrt('تقرير مصروفات الهدايا',`<div style="direction:rtl"><h2 style="text-align:center;margin:0 0 4px">${esc(db.settings.cls)}</h2><h3 style="text-align:center;margin:0 0 12px">تقرير مصروفات الهدايا — ${gfMName(M)}</h3>${tb(['البند','القيمة'],[['قيمة ما سُلِّم هذا الشهر ('+D.gc+' هدية)',gfMoney(D.gm)],['مشتريات (توريد) هذا الشهر',gfMoney(D.bm)],['قيمة المخزون الحالي',gfMoney(D.sv)],['إجمالي المُسلَّم سنة '+M.slice(0,4),gfMoney(D.gy)],['إجمالي المشتريات سنة '+M.slice(0,4),gfMoney(D.by)]])}${tb(['النوع','العدد','القيمة'],Object.keys(D.byK).map(k=>[GF_K[k]||k,D.byK[k].c,gfMoney(D.byK[k].v)]))}${tb(['الهدية','العدد','القيمة'],Object.keys(D.byG).map(k=>[esc(k),D.byG[k].c,gfMoney(D.byG[k].v)]))}<p style="font-size:12px">التاريخ: ${fd(today())}</p></div>`)}
   else if(a==='gfGo'){state.tab='gift';render()}
   else if(a==='gfGive'&&box){if(!gfCanGive(t.dataset.k)){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}gfGive(t.dataset.k,t.dataset.m,[...box.querySelectorAll('.gfSel:checked')].map(x=>x.value),box.querySelector('.gfG').value,t.dataset.why)}
@@ -2492,6 +2524,7 @@ document.addEventListener('click',e=>{
     delete g.log[id];save();render();toast('تم التراجع ✓')}
   else if(a==='gfMan'&&box){const sid=$('#gfMs').value;gfGive('man','',[sid],box.querySelector('.gfG').value,($('#gfMw').value||'').trim())}
 });
+document.addEventListener('input',e=>{if(e.target.id==='gfAddQ'){const q=e.target.value.trim();document.querySelectorAll('#gfAddList [data-n]').forEach(r=>{r.style.display=(!q||r.dataset.n.includes(q))?'':'none'})}});
 document.addEventListener('change',e=>{
   const t=e.target;if(!t||!t.matches)return;
   if(t.id==='gfM'){if(t.value){state.gm=t.value;render()}}
