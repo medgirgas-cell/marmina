@@ -1801,7 +1801,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.17.0',APP_DATE='2026-12-07';
+const APP_VER='3.18.0',APP_DATE='2026-12-07';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2541,13 +2541,13 @@ document.addEventListener('click',e=>{
     let it=gfStock().find(x=>x.n.trim()===n);
     if(!confirm('تأكيد '+(it?'توريد':'إضافة')+' «'+n+'» — الكمية: '+q+(pr>0&&(!it||can('cfg'))?' • سعر الوحدة: '+gfMoney(pr):'')+'؟'))return;
     if(it){it.q=(+it.q||0)+q;if(pr>0&&can('cfg'))it.pr=pr}else{const sid=uid();it=g.stock[sid]={id:sid,n,q,low,pr}}
-    const lid=uid();g.log[lid]={id:lid,d:today(),sid:'',nm:'',k:'in',m:'',gid:it.id,g:it.n,n:q,pr:+it.pr||0,why:'توريد',by:ME?ME.name:''};
+    const lid=uid();g.log[lid]={id:lid,d:today(),sid:'',nm:'',k:'in',m:'',gid:it.id,g:it.n,n:q,pr:+it.pr||0,why:'توريد',by:ME?ME.name:''};cashGift(g.log[lid]);
     save();render();toast('تمت الإضافة للمخزون ✓')}
-  else if(a==='gfRestock'){const it=g.stock[id],q=Math.floor(+($('#gfR-'+id)||{}).value),rp=+($('#gfRp-'+id)||{}).value;if(!it||!(q>0)){toast('اكتب كمية صحيحة');return}if(!confirm('تأكيد توريد '+q+' من «'+it.n+'»؟'))return;if(rp>0&&can('cfg'))it.pr=rp;it.q=(+it.q||0)+q;const lid=uid();g.log[lid]={id:lid,d:today(),sid:'',nm:'',k:'in',m:'',gid:id,g:it.n,n:q,pr:+it.pr||0,why:'توريد',by:ME?ME.name:''};save();render();toast('تمت إضافة '+q+' ✓')}
+  else if(a==='gfRestock'){const it=g.stock[id],q=Math.floor(+($('#gfR-'+id)||{}).value),rp=+($('#gfRp-'+id)||{}).value;if(!it||!(q>0)){toast('اكتب كمية صحيحة');return}if(!confirm('تأكيد توريد '+q+' من «'+it.n+'»؟'))return;if(rp>0&&can('cfg'))it.pr=rp;it.q=(+it.q||0)+q;const lid=uid();g.log[lid]={id:lid,d:today(),sid:'',nm:'',k:'in',m:'',gid:id,g:it.n,n:q,pr:+it.pr||0,why:'توريد',by:ME?ME.name:''};cashGift(g.log[lid]);save();render();toast('تمت إضافة '+q+' ✓')}
   else if(a==='gfStDel'){const it=g.stock[id];if(it&&confirm('حذف «'+it.n+'» من المخزون؟ (السجل يبقى كما هو)')){snapBefore('حذف هدية من المخزون');delete g.stock[id];save();render()}}
   else if(a==='gfUndo'){
     const x=g.log[id];if(!x||!confirm(x.k==='in'?'التراجع عن هذا التوريد (خصم الكمية من المخزون)؟':'التراجع عن تسليم «'+x.g+'» إلى '+x.nm+'؟ (ترجع الهدية للمخزون)'))return;
-    snapBefore('تراجع عن سجل هدية');const it=g.stock[x.gid];
+    snapBefore('تراجع عن سجل هدية');if(x.k==='in')cashGiftUndo(x.id);const it=g.stock[x.gid];
     if(it){it.q=x.k==='in'?Math.max(0,(+it.q||0)-(+x.n||0)):(+it.q||0)+1}
     delete g.log[id];save();render();toast('تم التراجع ✓')}
   else if(a==='gfMan'&&box){const sid=$('#gfMs').value;gfGive('man','',[sid],box.querySelector('.gfG').value,($('#gfMw').value||'').trim())}
@@ -2573,7 +2573,7 @@ document.addEventListener('change',e=>{
 });
 
 /* ===== 💰 الصندوق: أمين الصندوق (خادم يعيّنه أمين المرحلة) يسجّل الوارد والمصروف ويصدر كشف حساب. يظهر له ولأمين المرحلة فقط ===== */
-const CASH_CATS=['اشتراكات','تبرعات','رحلة','هدايا','أدوات وطباعة','ضيافة','رصيد افتتاحي','أخرى'];
+const CASH_CATS=['اشتراكات','تبرعات','رحلة','هدايا','أدوات وطباعة','ضيافة','طباعة','شهادات','رصيد افتتاحي','أخرى'];
 const cashDb=()=>{if(!db.cash||typeof db.cash!=='object'||Array.isArray(db.cash))db.cash={};return db.cash};
 const cashM=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})+' ج';
 const cashR=n=>Math.round((+n||0)*100)/100;
@@ -2627,7 +2627,7 @@ function cashCard(){
 function cashSetCard(){
   if(!can('cfg'))return '';
   if(!secOn())return `<div class="card"><h2>💰 أمين الصندوق</h2><p class="muted" style="margin:0">فعّل الحماية وأنشئ حسابات الخدام أولًا، ثم اختر من هنا الخادم الذي يتولى الصندوق. (الحماية مغلقة الآن، لذلك يظهر تبويب «الصندوق» لكل من يفتح النظام.)</p></div>`;
-  const sv=(db.users||[]).filter(u=>u.on!==false&&u.role==='servant'),cur=db.settings.cashU||'',n=Object.keys(cashDb()).length;
+  const sv=(db.users||[]).filter(u=>u.on!==false&&u.role==='servant'),cur=db.settings.cashU||'',n=cashAll().length;
   return `<div class="card"><h2>💰 أمين الصندوق</h2>
   <p class="muted" style="margin-top:0">اختر الخادم الذي يسجّل الوارد والمصروف ويصدر كشف الحساب. يظهر تبويب «💰 الصندوق» له ولأمين المرحلة فقط، ويختفي عن باقي الخدام والمشاهدين. يمكنك تغييره في أي وقت: يبقى سجل الصندوق كاملًا ويتسلّمه الأمين الجديد، ويختفي التبويب عن السابق.</p>
   <div class="f"><label>أمين الصندوق الحالي</label><select id="cashU"><option value="">— بدون (أمين المرحلة فقط) —</option>${sv.map(u=>`<option value="${u.id}" ${u.id===cur?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div>
@@ -2655,6 +2655,7 @@ document.addEventListener('click',e=>{
     if(!(n>0)||n>1e9){toast('اكتب مبلغًا صحيحًا أكبر من صفر');return}
     if(!c&&!w){toast('اكتب البند أو البيان');return}
     if(!confirm('تأكيد تسجيل '+(k==='in'?'وارد':'مصروف')+' بمبلغ '+cashM(n)+(c?' — '+c:'')+' بتاريخ '+fd(d)+'؟'))return;
+    if(!cashGuard(d,'إضافة '+(k==='in'?'وارد ':'مصروف ')+cashM(n)+' '+c))return;
     const nid=uid();cashDb()[nid]={id:nid,d,k,n,c,w,by:ME?ME.id:'',byn:ME?ME.name:'',t:Date.now()};
     logEv('صندوق: '+(k==='in'?'وارد ':'مصروف ')+cashM(n)+(c?' — '+c:''));
     save();render();toast('تم التسجيل ✓');
@@ -2662,11 +2663,13 @@ document.addEventListener('click',e=>{
   else if(a==='cashVoid'){
     const x=cashDb()[id];if(!x||x.x)return;
     const r=prompt('إلغاء '+(x.k==='in'?'وارد':'مصروف')+' '+cashM(x.n)+(x.c?' ('+x.c+')':'')+'\nاكتب سبب الإلغاء (اختياري):','');if(r===null)return;
+    if(!cashGuard(x.d,'إلغاء '+cashM(x.n)+' '+(x.c||''),r))return;
     x.x=1;x.xb=ME?ME.name:'';x.xt=Date.now();x.xr=r.trim().slice(0,100);
     logEv('صندوق: إلغاء '+(x.k==='in'?'وارد ':'مصروف ')+cashM(x.n)+(x.c?' — '+x.c:''));save();render();toast('تم إلغاء الحركة');
   }
   else if(a==='cashDel'){
     const x=cashDb()[id];if(!x)return;
+    if(cashClosed(x.d)){toast('الشهر مقفل: استخدم الإلغاء ليظهر في سجل التعديل');return}
     if(!confirm('حذف نهائي لحركة '+cashM(x.n)+(x.c?' ('+x.c+')':'')+'؟ لا تظهر بعدها في الكشف (تُحفظ نسخة للتراجع).'))return;
     snapBefore('حذف حركة من الصندوق');delete cashDb()[id];
     logEv('صندوق: حذف نهائي '+(x.k==='in'?'وارد ':'مصروف ')+cashM(x.n)+(x.c?' — '+x.c:''));save();render();toast('تم الحذف');
@@ -3173,6 +3176,63 @@ document.addEventListener('click',e=>{
   else if(a==='share')window.open('https://wa.me/?text='+encodeURIComponent('ملخص الأسبوع\n'+weekData().map(([n,l])=>`\n*${n}* (${l.length})\n${l.join('، ')}`).join('\n')),'_blank');
 });
 PREV=flat(db);
+
+/* ---------- إقفال الشهر وربط الهدايا وتقارير الصندوق ---------- */
+const cashClosed=d=>cashDb()['close_'+String(d).slice(0,7)];
+const meName=()=>ME?ME.name:'هذا الجهاز';
+function cashAdj(m,x){const k='adj_'+uid();cashDb()[k]={adj:m,t:Date.now(),by:meName(),x}}
+function cashGuard(d,what,why){
+  if(!cashClosed(d))return true;
+  why=(why||'').trim()||(prompt('هذا الشهر مقفل. اكتب سبب التعديل (إجباري):')||'').trim();
+  if(!why){toast('لم يتم التعديل: السبب مطلوب');return false}
+  cashAdj(d.slice(0,7),what+' — السبب: '+why);return true;
+}
+function cashGift(l){
+  const n=cashR((+l.n||0)*(+l.pr||0));if(!(n>0)){toast('لا يوجد سعر للهدية، فلم يُخصم شيء من الصندوق');return}
+  const id='gf_'+l.id,w='شراء '+l.n+' × '+l.g;
+  cashDb()[id]={id,d:l.d,k:'out',n,c:'هدايا',w,by:ME?ME.id:'',byn:meName(),t:Date.now()};
+  if(cashClosed(l.d))cashAdj(l.d.slice(0,7),'خصم تلقائي بعد الإقفال: '+w+' '+cashM(n));
+}
+function cashGiftUndo(lid){
+  const x=cashDb()['gf_'+lid];if(!x||x.x)return;
+  x.x=1;x.xb=meName();x.xt=Date.now();x.xr='تراجع عن التوريد';
+  if(cashClosed(x.d))cashAdj(x.d.slice(0,7),'إلغاء تلقائي: '+x.w+' '+cashM(x.n));
+}
+function cashRep(m,year){
+  const p=year?m.slice(0,4):m,live=cashAll().filter(x=>!x.x),cur=live.filter(x=>String(x.d).startsWith(p)),bf=cashSum(live.filter(x=>String(x.d).slice(0,p.length)<p)),s=cashSum(cur),open=cashR(bf.i-bf.o);
+  const cats={};cur.forEach(x=>{const k=CASH_CATS.includes(x.c)?x.c:'أخرى',o=cats[k]=cats[k]||{i:0,o:0};o[x.k==='in'?'i':'o']+=+x.n||0});
+  const sheets=[{name:'الملخص',rows:[['البيان','المبلغ'],['رصيد أول المدة',open],['إجمالي الوارد',cashR(s.i)],['إجمالي المنصرف',cashR(s.o)],['رصيد آخر المدة',cashR(open+s.i-s.o)]]},
+    {name:'البنود',rows:[['البند','وارد','منصرف']].concat(Object.keys(cats).map(k=>[k,cashR(cats[k].i),cashR(cats[k].o)]))}];
+  if(year){let b=open;sheets.push({name:'الشهور',rows:[['الشهر','وارد','منصرف','الرصيد']].concat([...new Set(cur.map(x=>x.d.slice(0,7)))].sort().map(mm=>{const t=cashSum(cur.filter(x=>x.d.startsWith(mm)));b+=t.i-t.o;return [mm,cashR(t.i),cashR(t.o),cashR(b)]}))})}
+  const status=year?'':(cashClosed(m)?'معتمد من '+cashClosed(m).by:'غير معتمد بعد');
+  return {title:(year?'التقرير السنوي ':'التقرير الشهري ')+p,status,sheets};
+}
+function cashLogHtml(m){
+  const c=cashClosed(m);if(!c)return '<p class="muted">الشهر مفتوح.</p>';
+  const now=cashSum(cashAll().filter(x=>!x.x&&x.d.startsWith(m))),adj=Object.values(cashDb()).filter(x=>x&&x.adj===m).sort((a,b)=>a.t-b.t);
+  const diff=cashR(now.i)!==c.i||cashR(now.o)!==c.o;
+  return `<p>اعتمده <b>${esc(c.by)}</b> في ${new Date(c.at).toLocaleDateString('ar-EG')}. المعتمد: وارد ${cashM(c.i)}، منصرف ${cashM(c.o)}</p>${diff?`<p><span class="badge y">⚠</span> الأرقام الحالية تختلف عن المعتمدة: وارد ${cashM(now.i)}، منصرف ${cashM(now.o)}</p>`:''}<b>سجل التعديل بعد الإقفال</b>${adj.map(a=>`<p>${new Date(a.t).toLocaleString('ar-EG')} — <b>${esc(a.by)}</b>: ${esc(a.x)}</p>`).join('')||'<p class="muted">لا توجد تعديلات</p>'}`;
+}
+const _vCash=vCash;vCash=()=>{
+  if(!can('cash'))return _vCash();
+  const m=state.cm||today().slice(0,7);
+  return _vCash()+`<div class="card"><h3>إقفال الشهر والتقارير</h3><input type="month" id="cashMon" value="${m}">${cashLogHtml(m)}<div class="row" style="flex-wrap:wrap">${can('cfg')&&!cashClosed(m)?'<button class="btn pri" data-cx="close">اعتماد وإقفال الشهر</button>':''}<button class="btn" data-cx="pm">PDF شهري</button><button class="btn" data-cx="xm">Excel شهري</button><button class="btn" data-cx="py">PDF سنوي</button><button class="btn" data-cx="xy">Excel سنوي</button></div></div>`;
+};
+document.addEventListener('change',e=>{if(e.target.id==='cashMon'&&e.target.value){state.cm=e.target.value;render()}});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-cx]');if(!t||!can('cash'))return;
+  const a=t.dataset.cx,m=state.cm||today().slice(0,7);
+  if(a==='close'){
+    if(!can('cfg')||cashClosed(m))return;
+    if(m>today().slice(0,7))return toast('لا يمكن إقفال شهر لم يبدأ');
+    const s=cashSum(cashAll().filter(x=>!x.x&&x.d.startsWith(m)));
+    if(!confirm('اعتماد '+m+': وارد '+cashM(s.i)+'، منصرف '+cashM(s.o)+'؟'))return;
+    cashDb()['close_'+m]={by:meName(),at:Date.now(),i:cashR(s.i),o:cashR(s.o)};logEv('صندوق: إقفال '+m);save();render();return;
+  }
+  const R=cashRep(m,a[1]==='y');
+  if(a[0]==='x')dl('صندوق_'+R.title.replace(/ /g,'_')+'.xlsx',xlsxBytes(R.sheets),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  else showPrt(R.title,`<h2>${esc(db.settings.cls)} — ${R.title}</h2><p>${esc(R.status)}</p>`+R.sheets.map(h=>`<h3>${h.name}</h3><table style="width:100%;border-collapse:collapse" border="1">${h.rows.map(r=>`<tr>${r.map(c=>`<td style="padding:4px">${esc(String(c))}</td>`).join('')}</tr>`).join('')}</table>`).join(''));
+});
 
 applyBG();
 lkBoot();authInit();syncAuto();applyTheme();render();syncInit();
