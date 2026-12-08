@@ -298,7 +298,8 @@ function contact(s){
   return `<a class="btn sm" href="tel:${n}">📞 اتصال</a> <a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(s.phone)}?text=${m}">💬 واتساب</a> <a class="btn sm" href="sms:${n}?body=${m}">✉️ SMS</a>`;
 }
 const stu=id=>db.students.find(s=>s.id===id);
-const sorted=()=>db.students.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+const sexOrd=s=>s.sex==='M'?0:s.sex==='F'?1:2;
+const sorted=()=>db.students.slice().sort((a,b)=>sexOrd(a)-sexOrd(b)||a.name.localeCompare(b.name,'ar'));
 const sessions=()=>Object.keys(db.att).filter(d=>Object.keys(db.att[d]).length&&d>=(db.settings.yearStart||'')).sort();
 const NEWMIN=3;
 function stats(id){
@@ -539,7 +540,7 @@ function dupGroups(){
 const recCount=id=>Object.values(db.att).filter(d=>d[id]!=null).length+Object.values(db.ev).filter(d=>d[id]).length+db.fu.filter(f=>f.sid===id).length;
 function mergeInto(pid,oid){
   const p=stu(pid),o=stu(oid);if(!p||!o||pid===oid)return;
-  ['phone','parentPhone','address','birth','grade'].forEach(k=>{if(!p[k]&&o[k])p[k]=o[k]});
+  ['phone','parentPhone','address','birth','grade','sex'].forEach(k=>{if(!p[k]&&o[k])p[k]=o[k]});
   if(o.notes&&!(p.notes||'').includes(o.notes))p.notes=[p.notes,o.notes].filter(Boolean).join(' | ');
   Object.values(db.att).forEach(d=>{if(d[oid]!=null){if(d[pid]==null||d[oid]==='P')d[pid]=d[oid];delete d[oid]}});
   Object.values(db.ev).forEach(d=>{if(d[oid]){if(!d[pid])d[pid]=d[oid];delete d[oid]}});
@@ -801,6 +802,7 @@ function studentForm(s){
   <div><label>التليفون</label><input id="fP" inputmode="tel" value="${esc(s.phone)}" placeholder="01012345678"></div>
   <div><label>تليفون ولي الأمر</label><input id="fPP" inputmode="tel" value="${esc(s.parentPhone)}"></div>
   <div><label>تاريخ الميلاد</label><input type="date" id="fB" value="${esc(s.birth)}"></div>
+  <div><label>الجنس</label><select id="fS"><option value="">—</option><option value="M" ${s.sex==='M'?'selected':''}>ذكر</option><option value="F" ${s.sex==='F'?'selected':''}>أنثى</option></select></div>
   <div><label>المرحلة</label><select id="fG"><option value="">—</option>${GR.map(g=>`<option ${s.grade===g?'selected':''}>${g}</option>`).join('')}</select></div></div>
   <div class="f" style="margin-top:10px"><label>العنوان</label><input id="fA" style="width:100%" value="${esc(s.address)}"></div>
   <div class="f"><label>ملاحظات مهمة</label><textarea id="fT">${esc(s.notes)}</textarea></div>
@@ -843,7 +845,7 @@ document.addEventListener('click',e=>{
     case 'saveStudent':{
       const name=$('#fN').value.trim();if(!name){toast('اكتب الاسم');return}
       if(!t.dataset.force&&findDups(name,$('#fP').value,id).length){dupWarn();toast('⚠ يوجد تكرار محتمل — راجع التنبيه');return}
-      const o={photo:FPH,name,phone:$('#fP').value.trim(),parentPhone:$('#fPP').value.trim(),birth:$('#fB').value,address:$('#fA').value.trim(),notes:$('#fT').value.trim(),grade:$('#fG').value};
+      const o={photo:FPH,name,phone:$('#fP').value.trim(),parentPhone:$('#fPP').value.trim(),birth:$('#fB').value,address:$('#fA').value.trim(),notes:$('#fT').value.trim(),grade:$('#fG').value,sex:$('#fS').value};
       const dups=t.dataset.force?findDups(name,$('#fP').value,id):[];let sid2=id;
       if(id){Object.assign(stu(id),o)}else{sid2=uid();db.students.push(Object.assign({id:sid2},o))}
       dups.forEach(x=>setNoDup(sid2,x.s.id));
@@ -1786,13 +1788,13 @@ document.addEventListener('click',e=>{
   else{
     const did=t.dataset.id,d=stu(did),fs=$('#fSave');if(!d||!fs)return;
     const tid=fs.dataset.id,name=$('#fN').value.trim();if(!name){toast('اكتب الاسم');return}
-    const o={photo:FPH,name,phone:$('#fP').value.trim(),parentPhone:$('#fPP').value.trim(),birth:$('#fB').value,address:$('#fA').value.trim(),notes:$('#fT').value.trim(),grade:$('#fG').value};
+    const o={photo:FPH,name,phone:$('#fP').value.trim(),parentPhone:$('#fPP').value.trim(),birth:$('#fB').value,address:$('#fA').value.trim(),notes:$('#fT').value.trim(),grade:$('#fG').value,sex:$('#fS').value};
     if(tid&&stu(tid)){
       if(!confirm('دمج ('+name+') في ('+d.name+')؟ لا يمكن التراجع.'))return;
       snapBefore('دمج سجلات مكررة');Object.assign(stu(tid),o);logEv('دمج سجلات مكررة: '+name+' ← '+d.name);mergeInto(did,tid);
     }else{
       if(!confirm('لن يُضاف شاب جديد، وسيتم إكمال بيانات ('+d.name+') الناقصة بما كتبته. متابعة؟'))return;
-      snapBefore('إكمال بيانات من إدخال مكرر');['phone','parentPhone','address','birth','grade','photo'].forEach(k=>{if(!d[k]&&o[k])d[k]=o[k]});
+      snapBefore('إكمال بيانات من إدخال مكرر');['phone','parentPhone','address','birth','grade','sex','photo'].forEach(k=>{if(!d[k]&&o[k])d[k]=o[k]});
       if(o.notes&&!(d.notes||'').includes(o.notes))d.notes=[d.notes,o.notes].filter(Boolean).join(' | ');
       logEv('دمج إدخال مكرر في: '+d.name);
     }
