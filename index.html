@@ -299,9 +299,7 @@ function contact(s){
 }
 const stu=id=>db.students.find(s=>s.id===id);
 const sexOrd=s=>s.sex==='M'?0:s.sex==='F'?1:2;
-const inGr=s=>{if(typeof ME==='undefined'||!ME||ME.role==='admin'||!(ME.grades||[]).length)return true;return ME.grades.includes(s.grade)};
-const gScope=sid=>{const s=stu(sid);return !s||inGr(s)};
-const sorted=()=>db.students.filter(inGr).sort((a,b)=>sexOrd(a)-sexOrd(b)||a.name.localeCompare(b.name,'ar'));
+const sorted=()=>db.students.slice().sort((a,b)=>sexOrd(a)-sexOrd(b)||a.name.localeCompare(b.name,'ar'));
 const sessions=()=>Object.keys(db.att).filter(d=>Object.keys(db.att[d]).length&&d>=(db.settings.yearStart||'')).sort();
 const NEWMIN=3;
 function stats(id){
@@ -327,7 +325,7 @@ function gcls(t){return t==null?'':t>=10?'g':t>=7?'y':'r'}
 function pendingFU(){return db.fu.filter(f=>f.next&&!f.done)}
 
 /* ---------- theme ---------- */
-function applyTheme(){document.documentElement.dataset.theme=db.settings.theme;$('#themeBtn').textContent=db.settings.theme==='dark'?'☀️ فاتح':'🌙 داكن';applyGrades(db.settings);$('#ttl').textContent=appTitle();document.title=appTitle()}
+function applyTheme(){document.documentElement.dataset.theme=db.settings.theme;$('#themeBtn').textContent=db.settings.theme==='dark'?'☀️ فاتح':'🌙 داكن';$('#ttl').textContent='نظام متابعة '+db.settings.cls}
 
 /* ---------- render ---------- */
 function render(){
@@ -360,8 +358,7 @@ async function mkKey(pass,room){const e=new TextEncoder(),km=await crypto.subtle
 async function encO(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},sKey,new TextEncoder().encode(JSON.stringify(o)))),u=new Uint8Array(12+ct.length);u.set(iv);u.set(ct,12);return b64e(u)}
 async function decO(s){const u=b64d(s),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},sKey,u.slice(12));return JSON.parse(new TextDecoder().decode(pt))}
 async function fb(path,method,body){
-  const tk=window.fbToken?await window.fbToken(SYNC.url):null;
-  const r=await fetch(SYNC.url+'/youth/'+SYNC.room+path+'.json'+(tk?'?auth='+encodeURIComponent(tk):''),{method:method||'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  const r=await fetch(SYNC.url+'/youth/'+SYNC.room+path+'.json',{method:method||'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,cache:'no-store'});
   if(!r.ok){const e=new Error('HTTP '+r.status);e.http=r.status;throw e}return r.json();
 }
 /* flatten the database into key -> string so devices can be merged key by key (3-way) */
@@ -381,7 +378,7 @@ function flat(d){
   Object.keys(d.au||{}).forEach(k=>m['d:'+k]=JSON.stringify(d.au[k]));
   Object.keys(d.alum||{}).forEach(k=>m['y:'+k]=JSON.stringify(d.alum[k]));
   Object.keys(d.sv||{}).forEach(dt=>Object.keys(d.sv[dt]).forEach(id=>m['v:'+dt+':'+id]=String(d.sv[dt][id])));
-  ['yearStart','yearDone','appName','grades'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
+  ['yearStart','yearDone'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
   return m;
 }
 function unflat(m){
@@ -415,7 +412,7 @@ function merge3(b,l,r){
 const sameMap=(a,b)=>{const ka=Object.keys(a);return ka.length===Object.keys(b).length&&ka.every(k=>a[k]===b[k])};
 function dedupeFu(){const m={};db.fu.forEach(f=>{if(!f.sess)return;const k=f.sid+'|'+f.sess;if(!m[k]||(m[k].open&&!f.open))m[k]=f});db.fu=db.fu.filter(f=>!f.sess||m[f.sid+'|'+f.sess]===f)}
 function applyFlat(mf){
-  const o=unflat(mf);db.students=o.students;db.att=o.att;db.ev=o.ev;db.fu=o.fu;db.users=o.users;db.asg=o.asg;db.nodup=o.nodup;db.plan=o.plan;db.bg=o.bg;db.gf=o.gf;db.cash=o.cash;db.au=o.au;db.alum=o.alum;db.sv=o.sv;Object.assign(db.settings,o.set);applyGrades(db.settings);dedupeFu();PREV=flat(db);saveLocal();
+  const o=unflat(mf);db.students=o.students;db.att=o.att;db.ev=o.ev;db.fu=o.fu;db.users=o.users;db.asg=o.asg;db.nodup=o.nodup;db.plan=o.plan;db.bg=o.bg;db.gf=o.gf;db.cash=o.cash;db.au=o.au;db.alum=o.alum;db.sv=o.sv;Object.assign(db.settings,o.set);dedupeFu();PREV=flat(db);saveLocal();
   const a=document.activeElement;
   if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.closest('#main'))pendingRender=true;else{applyTheme();render()}
 }
@@ -561,13 +558,10 @@ function dupReview(){
 
 /* ---------- grade + birthday ---------- */
 const GR=['أولى ثانوي','تانية ثانوي','تالتة ثانوي'];
-const GR_DEF=GR.slice();
-const appTitle=()=>(db.settings.appName||'').trim()||'نظام متابعة '+db.settings.cls;
-function applyGrades(st){const g=Array.isArray(st&&st.grades)&&st.grades.length?st.grades:GR_DEF;GR.length=0;g.forEach(x=>GR.push(x))}
 const GC={'أولى ثانوي':'#2f5597','تانية ثانوي':'#8e44ad','تالتة ثانوي':'#16a085'};
 const fsorted=()=>sorted().filter(s=>!state.gr||s.grade===state.gr);
 const grBadge=s=>{if(!s.grade)return '';const c=GC[s.grade]||'#6b7385';return `<span class="badge" style="background:${c}22;color:${c}">${esc(s.grade)}</span>`};
-function grChips(){return `<div class="row noprint" style="margin-top:10px"><span class="muted">المرحلة:</span>${['',...GR].map(g=>`<button class="btn sm ${state.gr===g?'pri':''}" data-act="gr" data-v="${g}">${g||'الكل'} (${g?sorted().filter(s=>s.grade===g).length:sorted().length})</button>`).join('')}</div>`}
+function grChips(){return `<div class="row noprint" style="margin-top:10px"><span class="muted">المرحلة:</span>${['',...GR].map(g=>`<button class="btn sm ${state.gr===g?'pri':''}" data-act="gr" data-v="${g}">${g||'الكل'} (${g?db.students.filter(s=>s.grade===g).length:db.students.length})</button>`).join('')}</div>`}
 function bday(s){
   if(!s.birth)return null;const p=s.birth.split('-').map(Number);if(p.length<3||!p[0])return null;
   const t=new Date(),t0=new Date(t.getFullYear(),t.getMonth(),t.getDate());
@@ -626,7 +620,7 @@ function rankList(rows,fn){return rows.length?rows.map((r,i)=>`<div class="rk"><
 
 function vHome(){return netHtml()+absCard()+rmCard()+planCard()+gfCard()+cashCard()+riskCard()+bkBanner()+myFuBanner()+vHome0()}
 function vHome0(){
-  const ds=sessions(),n=sorted().length;
+  const ds=sessions(),n=db.students.length;
   const need=sorted().filter(s=>stats(s.id).need&&myScope(s.id));
   const due=pendingFU().filter(f=>f.next<=today()&&myScope(f.sid));
   let P=0,T=0;ds.forEach(d=>Object.values(db.att[d]).forEach(v=>{T++;if(v==='P')P++}));
@@ -704,9 +698,9 @@ function totalOf(x){const v=['h','l','r'].filter(k=>x[k]!==''&&x[k]!=null);retur
 function tHtml(t){return t==null?'—':`<b>${t}</b>/15 <span class="badge ${gcls(t)}">${grade(t)}</span>`}
 
 function vFu0(){
-  const list=db.fu.slice().sort((a,b)=>b.date.localeCompare(a.date)).filter(f=>!f.open&&gScope(f.sid)&&(state.fuF==='all'||(f.next&&!f.done)));
+  const list=db.fu.slice().sort((a,b)=>b.date.localeCompare(a.date)).filter(f=>!f.open&&(state.fuF==='all'||(f.next&&!f.done)));
   const opts=sorted().map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
-  const open=db.fu.filter(f=>f.open&&stu(f.sid)&&gScope(f.sid)).sort((a,b)=>b.date.localeCompare(a.date));
+  const open=db.fu.filter(f=>f.open&&stu(f.sid)).sort((a,b)=>b.date.localeCompare(a.date));
   const auto=`<div class="card"><h2>📞 مطلوب افتقادهم <span class="badge ${open.length?'r':'g'}">${open.length}</span></h2><p class="muted" style="margin-top:0">تظهر هنا تلقائيًا بمجرد تسجيل الغياب، وتختفي بعد تسجيل الافتقاد.</p>${open.length>1?`<div style="margin-bottom:10px"><button class="btn pri" data-act="gneed">📣 رسالة جماعية للمطلوب افتقادهم (${open.length})</button></div>`:''}
   ${open.length?open.map(f=>{const s=stu(f.sid),t=stats(f.sid);return `<div class="card" style="background:var(--in);margin-bottom:10px"><div class="row sp"><span><a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a> <span class="badge r">غاب ${fd(f.sess)}</span>${t.consec>=2?` <span class="badge r">${t.consec} غيابات متتالية</span>`:''}</span><span class="row">${contact(s)}</span></div>
   <div class="fg" style="margin-top:8px"><div><label>الطريقة</label><select id="fm-${f.id}"><option>اتصال</option><option>رسالة</option><option>زيارة</option></select></div><div><label>سبب الغياب / النتيجة</label><input id="fr-${f.id}" placeholder="مثلًا: كان تعبان / مسافر"></div><div><label>متابعة قادمة (اختياري)</label><input type="date" id="fn-${f.id}"></div></div>
@@ -769,7 +763,7 @@ function vMsg(){
   return `<div class="card"><h2>1) اختر المستلمين <span class="badge">${rs.length} محدد</span></h2>
   <div class="f"><label>إرسال إلى رقم</label><div class="tg"><button class="P ${G.who==='student'?'on':''}" data-act="gwho" data-v="student">الشاب</button><button class="P ${G.who==='parent'?'on':''}" data-act="gwho" data-v="parent">ولي الأمر</button></div></div>
   <div class="row" style="margin-bottom:10px"><span class="muted">اختيار سريع:</span>${q('all','الكل')}${q('absent','الغائبين في آخر اجتماع')}${q('need','المطلوب افتقادهم')}${GR.map(g=>q('g:'+g,g)).join('')}${q('none','إلغاء الكل')}</div>
-  ${sorted().length?`<div class="tw" style="max-height:320px;overflow:auto"><table>${rows}</table></div>`:'<div class="empty">أضف الشباب أولًا</div>'}</div>
+  ${db.students.length?`<div class="tw" style="max-height:320px;overflow:auto"><table>${rows}</table></div>`:'<div class="empty">أضف الشباب أولًا</div>'}</div>
   <div class="card"><h2>2) نص الرسالة</h2><div class="row" style="margin-bottom:8px">${gPresets().map(x=>`<button class="btn sm" data-act="gpreset" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
   <textarea id="gtext">${esc(gText())}</textarea><div class="muted" style="margin:4px 0 8px">استخدم {الاسم} لإدراج الاسم الأول لكل شاب (في واتساب وSMS الفردي).</div>
   <div class="card" style="background:var(--in);margin:0" id="gprev"></div></div>
@@ -783,8 +777,6 @@ function vMsg(){
 
 function vSetAdmin(){
   return `<div class="card"><h2>الإعدادات</h2><div class="f"><label>اسم الفصل / الاجتماع</label><input id="sCls" value="${esc(db.settings.cls)}"></div>
-  <div class="f"><label>اسم النظام (يظهر في العنوان وشاشة الدخول، واتركه فارغًا للاسم التلقائي)</label><input id="sApp" value="${esc(db.settings.appName||'')}" placeholder="${esc('نظام متابعة '+db.settings.cls)}"></div>
-  <div class="f"><label>المراحل (كل مرحلة في سطر، بالترتيب من الأصغر إلى الأكبر، والأخيرة تُؤرشف في نهاية العام)</label><textarea id="sGr" rows="4">${esc(GR.join('\n'))}</textarea></div>
   <div class="f"><label>نص رسالة الافتقاد (استخدم {الاسم} لإدراج الاسم الأول)</label><textarea id="sMsg">${esc(db.settings.msg)}</textarea></div>
   <div class="f"><label>نص رسالة التهنئة بعيد الميلاد (استخدم {الاسم})</label><textarea id="sBm">${esc(db.settings.bmsg||DEF_BMSG)}</textarea></div>
   <div class="f"><label>التذكير بعيد الميلاد قبلها بـ (يوم)</label><input type="number" id="sBd" min="1" max="60" value="${bdWin()}" style="width:110px"></div>
@@ -861,7 +853,7 @@ document.addEventListener('click',e=>{
     case 'delStudent':{const s=stu(id);if(s&&confirm('حذف '+s.name+' وكل سجلاته؟')){snapBefore('حذف '+s.name);logEv('حذف شاب: '+s.name);asgDrop(id);nodupDrop(id);db.students=db.students.filter(x=>x.id!==id);Object.values(db.att).forEach(d=>delete d[id]);Object.values(db.ev).forEach(d=>delete d[id]);gfDrop(id);db.fu=db.fu.filter(f=>f.sid!==id);save();render()}break}
     case 'profile':profile(id);break;
     case 'setAtt':{const d=state.att;db.att[d]=db.att[d]||{};const v=t.dataset.v;if(db.att[d][id]===v)delete db.att[d][id];else db.att[d][id]=v;autoSync(id,d);syncAuto();save();render();break}
-    case 'allP':{const d=state.att;db.att[d]=db.att[d]||{};sorted().forEach(s=>{db.att[d][s.id]='P';autoSync(s.id,d,true)});syncAuto();save();render();break}
+    case 'allP':{const d=state.att;db.att[d]=db.att[d]||{};db.students.forEach(s=>{db.att[d][s.id]='P';autoSync(s.id,d,true)});syncAuto();save();render();break}
     case 'clearAtt':if(confirm('مسح حضور '+fd(state.att)+'؟')){snapBefore('مسح حضور '+fd(state.att));delete db.att[state.att];db.students.forEach(s=>autoSync(s.id,state.att,true));syncAuto();save();render()}break;
     case 'syncChip':if(SYNC&&SYNC.on)syncNow();else{state.tab='set';render();window.scrollTo(0,0)}break;
     case 'syncNow':syncNow().then(ok=>{if(ok)toast('تمت المزامنة ✓');else if(sStat.s==='err')toast('⚠ '+sStat.m)});break;
@@ -881,8 +873,8 @@ document.addEventListener('click',e=>{
       const sep=[keep].concat(df.map(s=>s.id));for(let i=0;i<sep.length;i++)for(let j=i+1;j<sep.length;j++)setNoDup(sep[i],sep[j]);
       if(mg.length)logEv('دمج سجلات مكررة: '+names);if(df.length)logEv('تجاهل تكرار (أشخاص مختلفون): '+df.map(s=>s.name).join('، '));
       save();render();dupReview();toast(mg.length&&df.length?'تم الدمج وتسجيل الأشخاص المختلفين ✓':mg.length?'تم الدمج ✓':'تم — لن يُسأل عنهم مرة أخرى ✓');break}
-    case 'gneed':{G.sel={};sorted().forEach(s=>{if(stats(s.id).need&&myScope(s.id))G.sel[s.id]=1});G.text=null;G.track=true;G.sent={};G.smsPending=false;state.tab='msg';render();window.scrollTo(0,0);break}
-    case 'gsel':{const v=t.dataset.v;G.sel={};sorted().forEach(s=>{if(v==='all'||(v==='absent'&&stats(s.id).last==='A')||(v==='need'&&stats(s.id).need&&myScope(s.id))||(v.startsWith('g:')&&s.grade===v.slice(2)))G.sel[s.id]=1});render();break}
+    case 'gneed':{G.sel={};db.students.forEach(s=>{if(stats(s.id).need&&myScope(s.id))G.sel[s.id]=1});G.text=null;G.track=true;G.sent={};G.smsPending=false;state.tab='msg';render();window.scrollTo(0,0);break}
+    case 'gsel':{const v=t.dataset.v;G.sel={};db.students.forEach(s=>{if(v==='all'||(v==='absent'&&stats(s.id).last==='A')||(v==='need'&&stats(s.id).need&&myScope(s.id))||(v.startsWith('g:')&&s.grade===v.slice(2)))G.sel[s.id]=1});render();break}
     case 'gwho':G.who=t.dataset.v;render();break;
     case 'gpreset':{const x=gPresets().find(p=>p[0]===t.dataset.v);G.text=x[2];G.track=x[3];render();break}
     case 'gwa':{const s=stu(id);if(s){gWa(s);render()}break}
@@ -913,13 +905,7 @@ document.addEventListener('click',e=>{
     case 'fuDone':{const f=db.fu.find(x=>x.id===id);if(f){f.done=true;save();render()}break}
     case 'fuDel':if(confirm('حذف السجل؟')){db.fu=db.fu.filter(x=>x.id!==id);save();render()}break;
     case 'fuF':state.fuF=t.dataset.v;render();break;
-    case 'saveSet':{const ng=$('#sGr').value.split('\n').map(x=>x.trim()).filter((x,i,a)=>x&&a.indexOf(x)===i);
-      if(!ng.length)return toast('اكتب مرحلة واحدة على الأقل');
-      if(ng.join('|')!==GR.join('|')){
-        if(ng.length===GR.length&&confirm('تغيير أسماء المراحل في بيانات المخدومين أيضًا؟ (أولى بأولى، وثانية بثانية…)')){const o=GR.slice();db.students.forEach(x=>{const i=o.indexOf(x.grade);if(i>=0)x.grade=ng[i]})}
-        db.settings.grades=ng;applyGrades(db.settings)}
-      db.settings.appName=$('#sApp').value.trim()}
-    db.settings.cls=$('#sCls').value.trim()||'شباب ثانوي';db.settings.msg=$('#sMsg').value.trim()||DEF_MSG;db.settings.bmsg=$('#sBm').value.trim()||DEF_BMSG;db.settings.bd=Math.max(1,Math.min(60,+$('#sBd').value||14));save();applyTheme();toast('تم الحفظ');break;
+    case 'saveSet':db.settings.cls=$('#sCls').value.trim()||'شباب ثانوي';db.settings.msg=$('#sMsg').value.trim()||DEF_MSG;db.settings.bmsg=$('#sBm').value.trim()||DEF_BMSG;db.settings.bd=Math.max(1,Math.min(60,+$('#sBd').value||14));save();applyTheme();toast('تم الحفظ');break;
     case 'exp':expBackup();break;
     case 'csvStu':dl('الشباب.csv',csv([['الاسم','المرحلة','التليفون','تليفون ولي الأمر','العنوان','تاريخ الميلاد','ملاحظات']].concat(sorted().map(s=>[s.name,s.grade||'',s.phone,s.parentPhone,s.address,s.birth,s.notes]))),'text/csv');break;
     case 'csvSum':dl('ملخص_الشباب.csv',csv([['الاسم','المرحلة','حضور','غياب','نسبة الحضور %','ترانيم','ألحان','استجابة','متوسط /15','عدد الافتقادات']].concat(sorted().map(s=>{const t=stats(s.id),e=evAvg(s.id);return [s.name,s.grade||'',t.p,t.a+t.e,t.pct==null?'':(t.isNew?'جديد':t.pct),f1(e.h),f1(e.l),f1(e.r),f1(e.t),fuCount(s.id)]}))),'text/csv');break;
@@ -1166,7 +1152,7 @@ function showLock(){
   const ic=(document.querySelector('link[rel=apple-touch-icon]')||{}).href||'';
   let lu='';try{lu=localStorage.getItem(LUK)||''}catch(e){}
   L.innerHTML=`<div class="lkbox">${ic?`<img class="lkic" src="${ic}" alt="">`:''}
-  <h2 style="margin:0 0 4px">${esc(appTitle())}</h2>
+  <h2 style="margin:0 0 4px">نظام متابعة ${esc(db.settings.cls)}</h2>
   <p class="muted" style="margin:0 0 12px">${esc(lockMsg||'سجّل الدخول للمتابعة')}</p>
   <div class="f"><label>اسم المستخدم</label><input id="lgU" dir="ltr" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(lu)}"></div>
   <div class="f"><label>كلمة السر</label><input id="lgP" type="password" dir="ltr" autocomplete="current-password"></div>
@@ -1204,7 +1190,7 @@ async function doLogin(auto){
 /* تطبيق الصلاحيات على الواجهة */
 function applyRoleUI(){
   const on=secOn(),w=$('#whoami'),lb=$('#lockBtn');
-  if(w)w.innerHTML=on&&ME?av(ME,24)+esc(ME.name)+' ('+ROLES[ME.role]+(ME.grades&&ME.grades.length?' - '+ME.grades.join('، '):'')+(ME.role==='servant'&&can('cash')?' • أمين الصندوق':'')+')':'';
+  if(w)w.innerHTML=on&&ME?av(ME,24)+esc(ME.name)+' ('+ROLES[ME.role]+(ME.role==='servant'&&can('cash')?' • أمين الصندوق':'')+')':'';
   if(lb)lb.style.display=on&&ME?'':'none';
   let css='';
   if(on){
@@ -1219,7 +1205,6 @@ function applyRoleUI(){
 }
 
 /* واجهة الإعدادات: الحماية والمستخدمون */
-const uGr=u=>(u.grades||[]).join('، ');
 const badgeRole=r=>`<span class="badge" style="background:var(--in);color:var(--pr2)">${ROLES[r]||esc(r)}</span>`;
 function vSet(){
   if(!secOn())return secOffCard()+vSetAdmin()+remSetCard()+rmSetCard()+pmSetCard()+cashSetCard()+safeCards()+verCard();
@@ -1237,7 +1222,7 @@ function accountCard(){
   <div class="row"><button class="btn" data-act="pwChange">🔑 تغيير كلمة السر</button><button class="btn dng" data-act="logout">🔒 تسجيل الخروج</button></div></div>`;
 }
 function usersCard(){
-  const rows=db.users.map(u=>`<tr><td>${av(u,28)}<b>${esc(u.name)}</b>${ME&&u.id===ME.id?' <span class="muted">(أنت)</span>':''}${u.role==='servant'&&u.id===db.settings.cashU?' <span class="badge y">💰 أمين الصندوق</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.un)}</td><td>${badgeRole(u.role)}${uGr(u)?`<div class="muted">${esc(uGr(u))}</div>`:''}</td><td>${u.on!==false?'<span class="badge" style="background:var(--okb);color:var(--ok)">فعّال</span>':'<span class="badge r">موقوف</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="lkOpen" data-id="${u.id}">📲 رابط الدخول</button> <button class="btn sm" data-act="userEdit" data-id="${u.id}">تعديل</button> <button class="btn sm dng" data-act="userDel" data-id="${u.id}">حذف</button></td></tr>`).join('');
+  const rows=db.users.map(u=>`<tr><td>${av(u,28)}<b>${esc(u.name)}</b>${ME&&u.id===ME.id?' <span class="muted">(أنت)</span>':''}${u.role==='servant'&&u.id===db.settings.cashU?' <span class="badge y">💰 أمين الصندوق</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.un)}</td><td>${badgeRole(u.role)}</td><td>${u.on!==false?'<span class="badge" style="background:var(--okb);color:var(--ok)">فعّال</span>':'<span class="badge r">موقوف</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="lkOpen" data-id="${u.id}">📲 رابط الدخول</button> <button class="btn sm" data-act="userEdit" data-id="${u.id}">تعديل</button> <button class="btn sm dng" data-act="userDel" data-id="${u.id}">حذف</button></td></tr>`).join('');
   const lm=+db.settings.lockMin||0;
   return `<div class="card"><h2>👥 المستخدمون والصلاحيات</h2>
   <div class="tw"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>الحالة</th><th></th></tr>${rows}</table></div>
@@ -1295,27 +1280,26 @@ function userForm(id){
   <div><label>رقم الموبايل للتذكير (اختياري)</label><input id="uPh" dir="ltr" value="${esc(u.ph)}"></div>
   <div><label>${id?'كلمة سر جديدة (فاضية = بدون تغيير)':'كلمة السر * (4 أحرف أو أرقام فأكثر)'}</label><div class="row" style="flex-wrap:nowrap"><input id="uP" dir="ltr" autocomplete="off" style="flex:1"><button class="btn sm" data-act="pwGen" type="button">🎲 توليد</button></div></div></div>
   ${(UPH=u.photo||'','')}<div class="row" style="margin-top:8px;align-items:center"><span id="uPhPrev">${av({photo:u.photo,name:u.name||'؟'},44)}</span><label class="btn sm" style="margin:0;color:var(--tx)">📷 كاميرا<input type="file" data-ph="u" accept="image/*" capture="user" hidden></label><label class="btn sm" style="margin:0;color:var(--tx)">🖼 صورة الخادم<input type="file" data-ph="u" accept="image/*" hidden></label><button class="btn sm" data-act="uPhDel" type="button">إزالة الصورة</button></div>
-  <div class="f" style="margin-top:10px"><label>المرحلة التي يخدم بها (اتركها فارغة = كل المراحل)</label><div class="row" style="flex-wrap:wrap">${GR.map(g=>`<label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" class="uGrd" value="${esc(g)}" ${(u.grades||[]).includes(g)?'checked':''}> ${esc(g)}</label>`).join('')}</div></div>
   <div id="uRI" class="muted" style="margin:8px 0">${esc(ROLE_INFO[u.role||'servant'])}</div>
   ${id?`<label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="uOn" ${u.on!==false?'checked':''}> الحساب فعّال</label>`:''}
   <div class="row" style="margin-top:12px"><button class="btn pri" id="uGo" data-act="userSave" data-id="${id||''}">حفظ</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
 }
 async function userSave(id){
   if(!can('cfg'))return;
-  const name=$('#uN').value.trim(),un=$('#uU').value.trim(),role=$('#uR').value,pw=$('#uP').value,on=id?$('#uOn').checked:true,ph=$('#uPh')?$('#uPh').value.trim():'',ls=$('#uLs')?$('#uLs').value:'rota',grades=[...document.querySelectorAll('.uGrd:checked')].map(x=>x.value);
+  const name=$('#uN').value.trim(),un=$('#uU').value.trim(),role=$('#uR').value,pw=$('#uP').value,on=id?$('#uOn').checked:true,ph=$('#uPh')?$('#uPh').value.trim():'',ls=$('#uLs')?$('#uLs').value:'rota';
   if(!name||!un){toast('اكتب الاسم واسم المستخدم');return}
   if(!ROLES[role])return;
   if(db.users.some(x=>x.id!==id&&nu(x.un)===nu(un))){toast('اسم المستخدم مستخدم بالفعل');return}
   if((!id||pw)&&pw.length<4){toast('كلمة السر 4 أحرف أو أرقام على الأقل');return}
   const cur=id?db.users.find(x=>x.id===id):null;if(id&&!cur)return;
-  const rec=cur?Object.assign({},cur,{name,un,role,on,ph,ls,grades}):{id:uid(),created:today(),name,un,role,on:true,ph,ls,grades};
+  const rec=cur?Object.assign({},cur,{name,un,role,on,ph,ls}):{id:uid(),created:today(),name,un,role,on:true,ph,ls};
   if(UPH)rec.photo=UPH;else delete rec.photo;
   const next=cur?db.users.map(x=>x.id===id?rec:x):db.users.concat([rec]);
   if(!adminsLeft(next)){toast('لازم يبقى أمين مرحلة فعّال واحد على الأقل');return}
   $('#uGo').disabled=true;
   if(pw){const p=await mkPw(pw);rec.salt=p.salt;rec.h=p.h}
   db.users=next;save();closeM();
-  logEv((cur?'تعديل المستخدم: ':'إضافة مستخدم: ')+name+' ('+ROLES[role]+(grades.length?' - '+grades.join('، '):'')+')'+(pw&&cur?' + كلمة سر جديدة':''));
+  logEv((cur?'تعديل المستخدم: ':'إضافة مستخدم: ')+name+' ('+ROLES[role]+')'+(pw&&cur?' + كلمة سر جديدة':''));
   render();toast('تم الحفظ ✓');
 }
 function userDel(id){
@@ -1496,7 +1480,7 @@ function mrOpen(M){
   <div class="mrh"><div><h1>التقرير الشهري</h1><div class="mrsub">${esc(db.settings.cls)} — ${mName(M)}</div></div><div class="mrd">تاريخ الطباعة: ${fd(today())}</div></div>
   <div class="mrs">
    <div><b>${ds.length}</b><span>اجتماعات</span></div>
-   <div><b>${sorted().length}</b><span>عدد الشباب</span></div>
+   <div><b>${db.students.length}</b><span>عدد الشباب</span></div>
    <div><b style="color:${pcol(avg)}">${avg==null?'—':avg+'%'}</b><span>متوسط الحضور</span></div>
    <div><b>${evm==null?'—':f1(evm)}</b><span>متوسط التقييم من 15</span></div>
    <div><b>${fuN}</b><span>مرات الافتقاد</span></div>
@@ -1547,7 +1531,7 @@ const uName=id=>{const u=(db.users||[]).find(x=>x.id===id);return u?u.name:''};
 const uActive=id=>!!(db.users||[]).find(x=>x.id===id&&x.on!==false);
 function asgOwner(sid,ws){ws=ws||asgCur();if(!ws)return '';const o=(db.asg[ws]||{})[sid];return o&&uActive(o)?o:''}
 /* هل هذا الاسم ضمن نطاق المستخدم الحالي في الافتقاد؟ (أمين المرحلة يرى الكل، والخادم يرى أسماءه فقط بعد أول توزيع) */
-function myScope(sid){if(!gScope(sid))return false;if(!secOn()||can('cfg')||!asgOn())return true;return !!ME&&asgOwner(sid)===ME.id}
+function myScope(sid){if(!secOn()||can('cfg')||!asgOn())return true;return !!ME&&asgOwner(sid)===ME.id}
 function asgDrop(sid){Object.keys(db.asg||{}).forEach(ws=>{delete db.asg[ws][sid]})}
 function asgDoneRec(sid,ws){
   const nx=asgKeys().find(k=>k>ws);
@@ -1663,9 +1647,8 @@ function asgGo(){
   const k=rot?asgKeys().filter(x=>x<ws).length:0,n=uids.length,order=uids.map((u,i)=>uids[(i+k)%n]),map={_s:sc},cnt={};
   order.forEach(u=>cnt[u]=0);
   const A=list.filter(s=>stats(s.id).need),Pn=list.filter(s=>!stats(s.id).need);
-  const cand=s=>{const m=order.filter(u=>{const g=((db.users.find(x=>x.id===u)||{}).grades)||[];return g.includes(s.grade)});if(m.length)return m;const f=order.filter(u=>!(((db.users.find(x=>x.id===u)||{}).grades)||[]).length);return f.length?f:order};
-  const give=s=>{const c=cand(s);let b=c[0];c.forEach(u=>{if(cnt[u]<cnt[b])b=u});map[s.id]=b;cnt[b]++};
-  A.forEach(give);Pn.forEach(give);   /* كل خادم يأخذ مخدومي مرحلته أولًا، ثم بالتساوي */   /* الدوري: يكمّل حتى يتساوى الإجمالي */
+  A.forEach((s,i)=>{const u=order[i%n];map[s.id]=u;cnt[u]++});            /* الغياب أولًا: بالتساوي */
+  Pn.forEach(s=>{let b=order[0];order.forEach(u=>{if(cnt[u]<cnt[b])b=u});map[s.id]=b;cnt[b]++});   /* الدوري: يكمّل حتى يتساوى الإجمالي */
   map._a=A.map(s=>s.id).join(',');snapBefore('توزيع الافتقاد');db.asg[ws]=map;state.asgWs=null;save();closeM();logEv('توزيع الافتقاد: '+A.length+' غياب + '+Pn.length+' دوري على '+n+' خادم');render();toast('تم التوزيع ✓');
 }
 function asgFill(){
@@ -1821,7 +1804,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.24.0',APP_DATE='2026-12-08';
+const APP_VER='3.20.0',APP_DATE='2026-12-08';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -3135,7 +3118,7 @@ function audit(){
   Object.keys(db.au).sort().slice(0,-1500).forEach(k=>delete db.au[k]);
   PREV=flat(db);
 }
-const _load=load;load=function(){const d=_load();applyGrades(d.settings);setTimeout(()=>{PREV=flat(db)});return d};
+const _load=load;load=function(){const d=_load();setTimeout(()=>{PREV=flat(db)});return d};
 function auOpen(){openM(`<h3>سجل المراجعة</h3><div style="max-height:60vh;overflow:auto">${Object.keys(db.au||{}).sort().reverse().slice(0,300).map(k=>{const a=db.au[k];return `<p><b>${esc(a.u)}</b> <span class="muted">${new Date(a.t).toLocaleString('ar-EG')}</span><br>${esc(a.x)}</p>`}).join('')||'لا توجد تعديلات بعد'}</div><button class="btn" data-yx="close">إغلاق</button>`)}
 
 const svList=()=>(db.users||[]).filter(u=>u.on!==false);
@@ -3147,13 +3130,13 @@ function svOpen(){const d=state.att,r=(db.sv||{})[d]||{};openM(`<h3>حضور ا�
 async function yearUp(){
   const y=new Date().getFullYear();
   if(db.settings.yearDone===y)return toast('تمت الترقية هذا العام بالفعل');
-  const top=GR[GR.length-1],last=db.students.filter(s=>s.grade===top).length;
-  if(!confirm(`ترقية الصفوف وأرشفة ${last} من ${top} وبدء عام جديد؟ نفّذها على جهاز واحد متصل ومتزامن. ستنزل نسخة احتياطية أولًا.`))return;
+  const last=db.students.filter(s=>s.grade===GR[2]).length;
+  if(!confirm(`ترقية الصفوف وأرشفة ${last} من تالتة ثانوي وبدء عام جديد؟ نفّذها على جهاز واحد متصل ومتزامن. ستنزل نسخة احتياطية أولًا.`))return;
   dl('قبل_الترقية_'+today()+'.json',JSON.stringify(Object.assign({},db,{users:[]})),'application/json');
   await snapTake(true);
   db.alum=db.alum||{};
   db.students=db.students.filter(s=>{
-    if(s.grade===top){db.alum[s.id]=Object.assign({},s,{year:y});db.fu=db.fu.filter(f=>!(f.sid===s.id&&f.open));asgDrop(s.id);return false}
+    if(s.grade===GR[2]){db.alum[s.id]=Object.assign({},s,{year:y});db.fu=db.fu.filter(f=>!(f.sid===s.id&&f.open));asgDrop(s.id);return false}
     const i=GR.indexOf(s.grade);if(i>=0)s.grade=GR[i+1];return true});
   db.fu=db.fu.filter(f=>!f.open);
   db.settings.yearDone=y;db.settings.yearStart=today();save();render();toast('بدأ العام الجديد، والتاريخ محفوظ');
@@ -3261,6 +3244,5 @@ lkBoot();authInit();syncAuto();applyTheme();render();syncInit();
 {const t=(!secOn()||ME)?upBd().filter(x=>x.b.days===0):[];if(t.length)setTimeout(()=>toast('🎂 النهاردة عيد ميلاد '+t.map(x=>x.s.name.split(' ')[0]).join(' و ')),700)}
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
-<script type="module" src="auth.js"></script>
 </body>
 </html>
