@@ -242,7 +242,7 @@ const KEY='youthTracker.v1';
 const DEF_BMSG='سلام ونعمة يا {الاسم} ✝️\nكنيستك فرحانة بيك في عيد ميلادك 🎂 وبنصلي إن سنتك الجديدة تكون مليانة نعمة وسلام في حضن المسيح.\n"يُبَارِكُكَ الرَّبُّ وَيَحْرُسُكَ" (عد 6: 24)\nخدام اجتماع ثانوي - كنيستك ⛪';
 const DEF_MSG='سلام ونعمة يا {الاسم} ✝️\nكنيستك بتفتقدك بمحبة الأبوة، ومكانك وسطنا محدش يملاه. حابين نطمن عليك، ولو فيه حاجة تعباك إحنا معاك وبنصلي علشانك.\n"أَنَا أَرْعَى غَنَمِي وَأُرْبِضُهَا" (حز 34: 15)\nخدام اجتماع ثانوي - كنيستك ⛪';
 let db=load();
-const state={tab:'home',q:'',att:today(),ev:today(),fuF:'pending',repQ:'',gr:''};
+const state={tab:'home',q:'',att:today(),ev:today(),fuF:'pending',repQ:'',gr:'',evOnly:false};
 let bc=null;try{bc=new BroadcastChannel('youthTracker')}catch(e){}
 
 function load(){
@@ -694,11 +694,13 @@ function vAtt(){
 }
 
 function vEval(){
-  const d=state.ev,rec=db.ev[d]||{},att=db.att[d]||{},list=fsorted();
+  const d=state.ev,rec=db.ev[d]||{},att=db.att[d]||{},all=fsorted();
+  const c={P:0,A:0,E:0,N:0};all.forEach(s=>{const v=att[s.id];if(v&&c[v]!=null)c[v]++;else c.N++});
+  const list=state.evOnly?all.filter(s=>att[s.id]==='P'):all;
   const sel=v=>`<option value="">—</option>`+[0,1,2,3,4,5].map(n=>`<option value="${n}" ${String(v)===String(n)?'selected':''}>${n}</option>`).join('');
-  return `<div class="card"><div class="row sp"><div class="row"><label style="margin:0">تاريخ الأسبوع</label><input type="date" id="evDate" value="${d}"></div><span class="muted">درجة من 0 إلى 5 لكل بند • يُحفظ تلقائيًا</span><button class="btn sm" data-act="dateMgr">🗓 تعديل / حذف التواريخ</button></div>${grChips()}</div>
-  <div class="card">${list.length?`<div class="tw"><table><tr><th>الاسم</th><th>حفظ الترانيم</th><th>الألحان</th><th>الاستجابة</th><th>المجموع</th><th>ملاحظات الأسبوع</th></tr>
-  ${list.map(s=>{const x=rec[s.id]||{};const t=totalOf(x);return `<tr class="sc" style="${att[s.id]==='A'?'opacity:.55':''}"><td>${esc(s.name)}${att[s.id]==='A'?' <span class="badge r">غائب</span>':''}</td>${['h','l','r'].map(k=>`<td><select data-ev="${k}" data-id="${s.id}">${sel(x[k])}</select></td>`).join('')}<td id="tot-${s.id}">${tHtml(t)}</td><td><input data-evn data-id="${s.id}" value="${esc(x.n||'')}" placeholder="ملاحظة" style="width:100%;min-width:140px"></td></tr>`}).join('')}</table></div>`:'<div class="empty">أضف الشباب أولًا</div>'}</div>`;
+  return `<div class="card"><div class="row sp"><div class="row"><label style="margin:0">تاريخ الأسبوع</label><input type="date" id="evDate" value="${d}"></div><span class="muted">درجة من 0 إلى 5 لكل بند • يُحفظ تلقائيًا</span><button class="btn sm" data-act="dateMgr">🗓 تعديل / حذف التواريخ</button></div>${grChips()}<div class="row" style="margin:10px 0 0"><span class="badge g">حاضر ${c.P}</span><span class="badge r">غائب ${c.A}</span><span class="badge y">بعذر ${c.E}</span>${c.N?`<span class="badge">لم يُسجَّل ${c.N}</span>`:''}<span class="muted">الحضور هنا هو نفس حضور هذا التاريخ ويُحفظ تلقائيًا</span><span class="row noprint" style="margin-inline-start:auto"><button class="btn sm ${state.evOnly?'pri':''}" data-act="evOnly">${state.evOnly?'عرض الكل':'الحاضرون فقط'}</button><button class="btn sm" data-act="allP" data-d="${d}">الكل حاضر</button></span></div>${stack(c)}</div>
+  <div class="card">${list.length?`<div class="tw"><table><tr><th>الاسم</th><th>الحضور</th><th>حفظ الترانيم</th><th>الألحان</th><th>الاستجابة</th><th>المجموع</th><th>ملاحظات الأسبوع</th></tr>
+  ${list.map(s=>{const x=rec[s.id]||{};const t=totalOf(x);return `<tr class="sc" style="${att[s.id]==='A'?'opacity:.55':''}"><td>${esc(s.name)}</td><td><span class="tg">${[['P','حاضر'],['A','غائب'],['E','بعذر']].map(([k,l])=>`<button class="${k} ${att[s.id]===k?'on':''}" data-act="setAtt" data-id="${s.id}" data-d="${d}" data-v="${k}">${l}</button>`).join('')}</span></td>${['h','l','r'].map(k=>`<td><select data-ev="${k}" data-id="${s.id}">${sel(x[k])}</select></td>`).join('')}<td id="tot-${s.id}">${tHtml(t)}</td><td><input data-evn data-id="${s.id}" value="${esc(x.n||'')}" placeholder="ملاحظة" style="width:100%;min-width:140px"></td></tr>`}).join('')}</table></div>`:(all.length?'<div class="empty">لا يوجد حاضرون مسجَّلون لهذا التاريخ — سجّل الحضور من الأزرار أعلاه أو اضغط «عرض الكل»</div>':'<div class="empty">أضف الشباب أولًا</div>')}</div>`;
 }
 function totalOf(x){const v=['h','l','r'].filter(k=>x[k]!==''&&x[k]!=null);return v.length?v.reduce((a,k)=>a+ +x[k],0):null}
 function tHtml(t){return t==null?'—':`<b>${t}</b>/15 <span class="badge ${gcls(t)}">${grade(t)}</span>`}
@@ -860,8 +862,8 @@ document.addEventListener('click',e=>{
       save();closeM();render();toast(!id&&sessions().length?'تم الحفظ — الاجتماعات السابقة لن تُحتسب عليه، ويظهر «جديد» حتى يحضر '+NEWMIN+' اجتماعات':'تم الحفظ');break}
     case 'delStudent':{const s=stu(id);if(s&&confirm('حذف '+s.name+' وكل سجلاته؟')){snapBefore('حذف '+s.name);logEv('حذف شاب: '+s.name);asgDrop(id);nodupDrop(id);db.students=db.students.filter(x=>x.id!==id);Object.values(db.att).forEach(d=>delete d[id]);Object.values(db.ev).forEach(d=>delete d[id]);gfDrop(id);db.fu=db.fu.filter(f=>f.sid!==id);save();render()}break}
     case 'profile':profile(id);break;
-    case 'setAtt':{const d=state.att;db.att[d]=db.att[d]||{};const v=t.dataset.v;if(db.att[d][id]===v)delete db.att[d][id];else db.att[d][id]=v;autoSync(id,d);syncAuto();save();render();break}
-    case 'allP':{const d=state.att;db.att[d]=db.att[d]||{};sorted().forEach(s=>{db.att[d][s.id]='P';autoSync(s.id,d,true)});syncAuto();save();render();break}
+    case 'setAtt':{const d=t.dataset.d||state.att;db.att[d]=db.att[d]||{};const v=t.dataset.v;if(db.att[d][id]===v)delete db.att[d][id];else db.att[d][id]=v;autoSync(id,d);syncAuto();save();render();break}
+    case 'allP':{const d=t.dataset.d||state.att;db.att[d]=db.att[d]||{};(t.dataset.d?fsorted():sorted()).forEach(s=>{db.att[d][s.id]='P';autoSync(s.id,d,true)});syncAuto();save();render();break}
     case 'clearAtt':if(confirm('مسح حضور '+fd(state.att)+'؟')){snapBefore('مسح حضور '+fd(state.att));delete db.att[state.att];db.students.forEach(s=>autoSync(s.id,state.att,true));syncAuto();save();render()}break;
     case 'syncChip':if(SYNC&&SYNC.on)syncNow();else{state.tab='set';render();window.scrollTo(0,0)}break;
     case 'syncNow':syncNow().then(ok=>{if(ok)toast('تمت المزامنة ✓');else if(sStat.s==='err')toast('⚠ '+sStat.m)});break;
@@ -895,6 +897,7 @@ document.addEventListener('click',e=>{
     case 'gcopyn':copyT(gRecips().map(s=>digits(gNum(s))).join('\n'));break;
     case 'greset':G.sent={};G.smsPending=false;render();break;
     case 'gr':state.gr=t.dataset.v;render();break;
+    case 'evOnly':state.evOnly=!state.evOnly;render();break;
     case 'goFu':state.tab='fu';render();break;
     case 'goAtt':state.att=t.dataset.d;render();break;
     case 'phDel':FPH='';phPrev();break;
