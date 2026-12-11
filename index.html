@@ -689,7 +689,7 @@ function vAtt(){
   return `<div class="card"><div class="row sp"><div class="row"><label style="margin:0">تاريخ الاجتماع</label><input type="date" id="attDate" value="${d}"></div>
   <div class="row noprint"><button class="btn" data-act="allP">الكل حاضر</button><button class="btn dng" data-act="clearAtt">مسح اليوم</button><button class="btn" data-act="dateMgr">🗓 تعديل / حذف التواريخ</button></div></div>
   ${past.length?`<div class="row" style="margin-top:10px"><span class="muted">اجتماعات سابقة:</span>${past.map(x=>`<button class="btn sm" data-act="goAtt" data-d="${x}">${fd(x)}</button>`).join('')}</div>`:''}</div>
-  <div class="card">${grChips()}<div class="row" style="margin:8px 0"><span class="badge g">حاضر ${c.P}</span><span class="badge r">غائب ${c.A}</span><span class="badge y">بعذر ${c.E}</span><span class="muted">يُحفظ تلقائيًا</span>${c.A?`<button class="btn sm pri" data-act="goFu">📞 قائمة الافتقاد (${db.fu.filter(f=>f.open&&myScope(f.sid)).length})</button>`:''}</div>${stack(c)}
+  <div class="card">${grChips()}<div class="row" style="margin:8px 0"><span class="badge g">حاضر ${c.P}</span><span class="badge r">غائب ${c.A}</span><span class="badge y">بعذر ${c.E}</span><span class="muted">يُحفظ تلقائيًا • من لم يُسجَّل حضوره يُحسب غائبًا تلقائيًا بعد نهاية اليوم</span>${c.A?`<button class="btn sm pri" data-act="goFu">📞 قائمة الافتقاد (${db.fu.filter(f=>f.open&&myScope(f.sid)).length})</button>`:''}</div>${stack(c)}
   ${list.length?`<div class="tw"><table>${list.map(s=>{const v=rec[s.id],t=stats(s.id);return `<tr><td>${av(s,34)}<a href="#" data-act="profile" data-id="${s.id}">${esc(s.name)}</a>${t.need?' <span class="badge r">افتقاد</span>':''}</td><td><span class="tg">${[['P','حاضر'],['A','غائب'],['E','بعذر']].map(([k,l])=>`<button class="${k} ${v===k?'on':''}" data-act="setAtt" data-id="${s.id}" data-v="${k}">${l}</button>`).join('')}</span></td><td class="noprint">${v==='A'?contact(s):''}</td></tr>`}).join('')}</table></div>`:'<div class="empty">أضف الشباب أولًا</div>'}</div>`;
 }
 
@@ -857,7 +857,7 @@ document.addEventListener('click',e=>{
       if(!t.dataset.force&&findDups(name,$('#fP').value,id).length){dupWarn();toast('⚠ يوجد تكرار محتمل — راجع التنبيه');return}
       const o={photo:FPH,name,phone:$('#fP').value.trim(),parentPhone:$('#fPP').value.trim(),birth:$('#fB').value,address:$('#fA').value.trim(),notes:$('#fT').value.trim(),grade:$('#fG').value,sex:$('#fS').value};
       const dups=t.dataset.force?findDups(name,$('#fP').value,id):[];let sid2=id;
-      if(id){Object.assign(stu(id),o)}else{sid2=uid();db.students.push(Object.assign({id:sid2},o))}
+      if(id){Object.assign(stu(id),o)}else{sid2=uid();db.students.push(Object.assign({id:sid2,added:today()},o))}
       dups.forEach(x=>setNoDup(sid2,x.s.id));
       save();closeM();render();toast(!id&&sessions().length?'تم الحفظ — الاجتماعات السابقة لن تُحتسب عليه، ويظهر «جديد» حتى يحضر '+NEWMIN+' اجتماعات':'تم الحفظ');break}
     case 'delStudent':{const s=stu(id);if(s&&confirm('حذف '+s.name+' وكل سجلاته؟')){snapBefore('حذف '+s.name);logEv('حذف شاب: '+s.name);asgDrop(id);nodupDrop(id);db.students=db.students.filter(x=>x.id!==id);Object.values(db.att).forEach(d=>delete d[id]);Object.values(db.ev).forEach(d=>delete d[id]);gfDrop(id);db.fu=db.fu.filter(f=>f.sid!==id);save();render()}break}
@@ -1824,7 +1824,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.25.0',APP_DATE='2026-12-10';
+const APP_VER='3.26.0',APP_DATE='2026-12-11';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -3346,8 +3346,32 @@ document.addEventListener('click',e=>{
   else showPrt(R.title,`<h2>${esc(db.settings.cls)} — ${R.title}</h2><p>${esc(R.status)}</p>`+R.sheets.map(h=>`<h3>${h.name}</h3><table style="width:100%;border-collapse:collapse" border="1">${h.rows.map(r=>`<tr>${r.map(c=>`<td style="padding:4px">${esc(String(c))}</td>`).join('')}</tr>`).join('')}</table>`).join(''));
 });
 
+
+/* ---------- غياب تلقائي: من لم يُسجَّل حضوره بنهاية اليوم يُحسب غائبًا ---------- */
+const AUTO_ABS_FROM='2026-12-10';
+function autoAbsent(){
+  try{
+    if(secOn()&&(!ME||!can('att')))return;
+    const t=today(),ys=db.settings.yearStart||'';let n=0;const ds=new Set();
+    Object.keys(db.att).forEach(d=>{
+      if(d>=t||d<AUTO_ABS_FROM||d<ys)return;
+      const rec=db.att[d];if(!rec||!Object.keys(rec).length)return;
+      db.students.forEach(s=>{
+        if(rec[s.id])return;
+        if(s.added&&s.added>d)return;
+        rec[s.id]='A';autoSync(s.id,d,true);n++;ds.add(d);
+      });
+    });
+    if(!n)return;
+    syncAuto();save();
+    toast('تم تسجيل غياب تلقائي لمن لم يُسجَّل حضوره ('+n+') في: '+[...ds].sort().map(fd).join('، '));
+    const ae=document.activeElement;
+    if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))render();
+  }catch(e){console.warn('autoAbsent',e)}
+}
 applyBG();
 lkBoot();authInit();syncAuto();applyTheme();render();syncInit();
+setTimeout(autoAbsent,1500);setInterval(autoAbsent,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoAbsent()});
 {const t=(!secOn()||ME)?upBd().filter(x=>x.b.days===0):[];if(t.length)setTimeout(()=>toast('🎂 النهاردة عيد ميلاد '+t.map(x=>x.s.name.split(' ')[0]).join(' و ')),700)}
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
