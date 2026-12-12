@@ -1827,7 +1827,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.28.0',APP_DATE='2026-12-12';
+const APP_VER='3.29.0',APP_DATE='2026-12-13';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2749,6 +2749,26 @@ const cashM=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFrac
 const cashR=n=>Math.round((+n||0)*100)/100;
 const cashAll=()=>Object.values(cashDb()).filter(x=>x&&x.id).sort((a,b)=>String(a.d).localeCompare(String(b.d))||(+a.t||0)-(+b.t||0)||String(a.id).localeCompare(String(b.id)));
 const cashSum=l=>l.reduce((o,x)=>{if(x.k==='in')o.i+=+x.n||0;else o.o+=+x.n||0;return o},{i:0,o:0});
+const cashPer=x=>x&&x.p1?(x.p1===x.p2?gfMName(x.p1):gfMName(x.p1)+' إلى '+gfMName(x.p2)):'';
+const cashWTxt=x=>(x.w||'')+(x.p1?(x.w?' | ':'')+'اشتراك '+(x.svn||'')+' — '+cashPer(x):'');
+const cashSubTag=x=>x.p1?`<div class="muted">اشتراك ${esc(x.svn||'')} • عن ${esc(cashPer(x))}</div>`:'';
+function cashSubRows(){
+  const live=cashAll().filter(x=>!x.x&&x.p1&&x.k==='in'),M=new Map();
+  (db.users||[]).filter(u=>u.on!==false&&u.role!=='viewer').forEach(u=>M.set('u:'+u.id,{name:u.name,list:[]}));
+  live.forEach(x=>{const key=x.sv?'u:'+x.sv:'n:'+(x.svn||'');if(!M.has(key))M.set(key,{name:x.svn||'—',list:[]});M.get(key).list.push(x)});
+  const cur=today().slice(0,7),mi=m=>(+m.slice(0,4))*12+(+m.slice(5,7));
+  return [...M.values()].map(r=>{
+    r.list.sort((a,b)=>String(b.p2).localeCompare(String(a.p2))||String(b.d).localeCompare(String(a.d))||(+b.t||0)-(+a.t||0));
+    r.last=r.list[0]||null;r.late=r.last?Math.max(0,mi(cur)-mi(r.last.p2)):null;return r;
+  }).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+}
+function cashSubCard(){
+  const R=cashSubRows();if(!R.length)return '';
+  return `<div class="card"><div class="row sp"><h3 style="margin:0">👥 اشتراكات الخدام — آخر المسدَّد</h3><span class="muted">تظهر لأمين الصندوق وأمين المرحلة فقط</span></div>
+  <div class="tw" style="margin-top:8px"><table><tr><th>الخادم</th><th>آخر شهر مسدَّد</th><th>آخر الاشتراكات المسددة</th><th>الحالة</th></tr>
+  ${R.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.last?'<b>'+esc(gfMName(r.last.p2))+'</b>':'—'}</td><td style="text-align:right">${r.list.length?r.list.slice(0,3).map(x=>esc(cashPer(x))+' <span class="muted">('+cashM(x.n)+' • '+fd(x.d)+')</span>').join('<br>'):'<span class="muted">لم يسدد بعد</span>'}</td><td>${!r.last?'<span class="badge r">لم يسدد</span>':(r.late>0?`<span class="badge y">متأخر ${r.late} شهر</span>`:'<span class="badge g">مسدَّد</span>')}</td></tr>`).join('')}</table></div>
+  <p class="muted" style="margin:8px 0 0">الاشتراك الملغي لا يُحتسب. «متأخر» = عدد الأشهر بين آخر شهر مسدَّد والشهر الحالي.</p></div>`;
+}
 function cashStm(){
   const f=state.cf||'',t=state.ct||'',all=cashAll(),live=all.filter(x=>!x.x);
   const before=f?live.filter(x=>x.d<f):[];
@@ -2766,7 +2786,7 @@ function cashStmHtml(){
   ${(S.f||S.t)?`<p class="muted" style="margin:8px 0 0">الرصيد الحالي الكلي للصندوق: <b>${cashM(S.total)}</b></p>`:''}</div>`;
   const body=S.lines.map(({x,run})=>{
     const lv=!x.x,inn=x.k==='in',a=lv?cashM(x.n):'<s>'+cashM(x.n)+'</s>';
-    return `<tr${lv?'':' style="opacity:.55"'}><td>${fd(x.d)}</td><td style="text-align:right">${esc(x.w)||'—'}${lv?'':`<div class="muted">ملغاة${x.xb?' بواسطة '+esc(x.xb):''}${x.xr?' — '+esc(x.xr):''}</div>`}</td><td>${esc(x.c)||'—'}</td><td>${inn?'<b style="color:var(--ok)">'+a+'</b>':''}</td><td>${!inn?'<b style="color:var(--no)">'+a+'</b>':''}</td><td><b>${lv?cashM(run):''}</b></td><td class="muted">${esc(x.byn)||''}</td><td style="white-space:nowrap">${lv?`<button class="btn sm" data-act="cashVoid" data-id="${x.id}">إلغاء</button> `:''}<button class="btn sm dng" data-act="cashDel" data-id="${x.id}">حذف</button></td></tr>`}).join('');
+    return `<tr${lv?'':' style="opacity:.55"'}><td>${fd(x.d)}</td><td style="text-align:right">${esc(x.w)||(x.p1?'':'—')}${cashSubTag(x)}${lv?'':`<div class="muted">ملغاة${x.xb?' بواسطة '+esc(x.xb):''}${x.xr?' — '+esc(x.xr):''}</div>`}</td><td>${esc(x.c)||'—'}</td><td>${inn?'<b style="color:var(--ok)">'+a+'</b>':''}</td><td>${!inn?'<b style="color:var(--no)">'+a+'</b>':''}</td><td><b>${lv?cashM(run):''}</b></td><td class="muted">${esc(x.byn)||''}</td><td style="white-space:nowrap">${lv?`<button class="btn sm" data-act="cashVoid" data-id="${x.id}">إلغاء</button> `:''}<button class="btn sm dng" data-act="cashDel" data-id="${x.id}">حذف</button></td></tr>`}).join('');
   const op=S.f?`<tr><td colspan="5" style="text-align:right">رصيد مُرحَّل من قبل ${fd(S.f)}</td><td><b>${cashM(S.open)}</b></td><td colspan="2"></td></tr>`:'';
   const tot=S.lines.length?`<tr><td colspan="3"><b>الإجمالي</b></td><td><b>${cashM(S.s.i)}</b></td><td><b>${cashM(S.s.o)}</b></td><td><b>${cashM(S.close)}</b></td><td colspan="2"></td></tr>`:'';
   const cats={};S.live.forEach(x=>{const k=x.c||'بدون بند',o=cats[k]=cats[k]||{i:0,o:0};if(x.k==='in')o.i+=+x.n||0;else o.o+=+x.n||0});
@@ -2784,8 +2804,13 @@ function vCash(){
   <div><label>النوع</label><select id="cashK"><option value="in">💵 وارد (إيراد)</option><option value="out">💸 مصروف</option></select></div>
   <div><label>المبلغ (ج)</label><input type="number" id="cashN" min="0.01" step="0.01" inputmode="decimal" placeholder="0"></div>
   <div><label>البند</label><input id="cashC" list="cashCL" placeholder="اختر أو اكتب" maxlength="40"><datalist id="cashCL">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
-  <div><label>البيان / ملاحظة</label><input id="cashW" placeholder="اختياري" maxlength="120"></div></div>
+  <div><label>البيان / ملاحظة</label><input id="cashW" placeholder="اختياري" maxlength="120"></div>
+  <div><label>اشتراك خادم؟</label><select id="cashSub"><option value="">لا</option><option value="1">نعم — اشتراك مسدَّد</option></select></div></div>
+  <div class="fg" id="cashSubF" style="display:none;margin-top:8px">${(()=>{const sv=(db.users||[]).filter(u=>u.on!==false&&u.role!=='viewer');return `<div><label>الخادم</label>${sv.length?`<select id="cashSv"><option value="">— اختر —</option>${sv.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select>`:'<input id="cashSv" placeholder="اسم الخادم" maxlength="40">'}</div>`})()}
+  <div><label>الاشتراك عن شهر (من)</label><input type="month" id="cashP1"></div>
+  <div><label>إلى شهر (اختياري)</label><input type="month" id="cashP2"></div></div>
   <div style="margin-top:8px"><button class="btn pri" data-act="cashAdd">💾 حفظ الحركة</button> <span class="muted">لأول مرة؟ سجّل الرصيد الموجود حاليًا كوارد ببند «رصيد افتتاحي».</span></div></div>
+  ${cashSubCard()}
   <div class="card"><div class="row sp"><b>🔎 الفترة</b><span class="row"><label style="margin:0">من</label><input type="date" id="cashF" value="${esc(state.cf||'')}"><label style="margin:0">إلى</label><input type="date" id="cashT" value="${esc(state.ct||'')}"><button class="btn sm" data-act="cashRst">كل الفترات</button></span></div></div>
   <div id="cashStm">${cashStmHtml()}</div>`;
 }
@@ -2807,12 +2832,13 @@ function cashSetCard(){
 }
 function cashPrintHtml(){
   const S=cashStm(),ow=cashOwner(),per=(S.f||S.t)?'من '+(S.f?fd(S.f):'البداية')+' إلى '+(S.t?fd(S.t):fd(today())):'كل الفترات حتى '+fd(today());
-  const rows=S.lines.filter(l=>!l.x.x).map(({x,run})=>`<tr><td>${fd(x.d)}</td><td style="text-align:right">${esc(x.w)||'—'}</td><td>${esc(x.c)||'—'}</td><td>${x.k==='in'?cashM(x.n):''}</td><td>${x.k==='out'?cashM(x.n):''}</td><td>${cashM(run)}</td></tr>`).join('');
+  const rows=S.lines.filter(l=>!l.x.x).map(({x,run})=>`<tr><td>${fd(x.d)}</td><td style="text-align:right">${esc(x.w)||(x.p1?'':'—')}${x.p1?`<div style="font-size:11px">اشتراك ${esc(x.svn||'')} • عن ${esc(cashPer(x))}</div>`:''}</td><td>${esc(x.c)||'—'}</td><td>${x.k==='in'?cashM(x.n):''}</td><td>${x.k==='out'?cashM(x.n):''}</td><td>${cashM(run)}</td></tr>`).join('');
   const op=S.f?`<tr><td colspan="5" style="text-align:right">رصيد مُرحَّل</td><td>${cashM(S.open)}</td></tr>`:'';
   return `<div class="mr"><div class="mrh"><div><h1>كشف حساب الصندوق</h1><div class="mrsub">${esc(db.settings.cls)} • ${per}${ow?' • أمين الصندوق: '+esc(ow.name):''}</div></div><div class="mrd">${fd(today())}</div></div>
   <table class="mt"><thead><tr><th>التاريخ</th><th>البيان</th><th>البند</th><th>وارد</th><th>مصروف</th><th>الرصيد</th></tr></thead><tbody>${op}${rows}<tr><td colspan="3"><b>الإجمالي</b></td><td><b>${cashM(S.s.i)}</b></td><td><b>${cashM(S.s.o)}</b></td><td><b>${cashM(S.close)}</b></td></tr></tbody></table>
   <div class="mrsig"><span>أمين الصندوق: ................................</span><span>أمين المرحلة: ................................</span></div></div>`;
 }
+document.addEventListener('change',e=>{if(e.target.id!=='cashSub')return;const on=e.target.value==='1',f=$('#cashSubF');if(f)f.style.display=on?'':'none';if(on){$('#cashK').value='in';if(!$('#cashC').value)$('#cashC').value='اشتراكات';if(!$('#cashP1').value)$('#cashP1').value=today().slice(0,7)}});
 const CASH_ACTS=new Set(['cashAdd','cashVoid','cashDel','cashPrint','cashCsv','cashRst','cashOpen']);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t||!CASH_ACTS.has(t.dataset.act))return;
@@ -2820,14 +2846,26 @@ document.addEventListener('click',e=>{
   if(!can(ACT_PERM[a])){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
   if(a==='cashOpen'){state.tab='cash';render();window.scrollTo(0,0)}
   else if(a==='cashAdd'){
-    const d=$('#cashD').value||today(),k=$('#cashK').value==='out'?'out':'in',n=cashR($('#cashN').value),c=$('#cashC').value.trim().slice(0,40),w=$('#cashW').value.trim().slice(0,120);
+    const d=$('#cashD').value||today(),k=$('#cashK').value==='out'?'out':'in',n=cashR($('#cashN').value),c=($('#cashC').value.trim()||(($('#cashSub')||{}).value==='1'?'اشتراكات':'')).slice(0,40),w=$('#cashW').value.trim().slice(0,120);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast('اختر تاريخًا صحيحًا');return}
     if(!(n>0)||n>1e9){toast('اكتب مبلغًا صحيحًا أكبر من صفر');return}
     if(!c&&!w){toast('اكتب البند أو البيان');return}
+    let sb=null;
+    if(($('#cashSub')||{}).value==='1'){
+      if(k!=='in'){toast('الاشتراك يُسجَّل كوارد');return}
+      const el=$('#cashSv'),p1=$('#cashP1').value,p2=$('#cashP2').value||p1;
+      const svid=el&&el.tagName==='SELECT'?el.value:'';
+      const svn=el?(el.tagName==='SELECT'?(((db.users||[]).find(u=>u.id===svid)||{}).name||''):el.value.trim().slice(0,40)):'';
+      if(!svn){toast('اختر الخادم صاحب الاشتراك');return}
+      if(!/^\d{4}-\d{2}$/.test(p1)||!/^\d{4}-\d{2}$/.test(p2)||p2<p1){toast('حدّد فترة الاشتراك بشكل صحيح (من شهر إلى شهر)');return}
+      const clash=cashAll().find(x=>!x.x&&x.p1&&x.k==='in'&&(svid?x.sv===svid:x.svn===svn)&&!(p2<x.p1||p1>x.p2));
+      if(clash&&!confirm('تنبيه: '+svn+' له اشتراك مسدَّد عن فترة تتقاطع مع هذه ('+cashPer(clash)+'). تسجيل مرة أخرى؟'))return;
+      sb={sv:svid,svn,p1,p2};
+    }
     if(!confirm('تأكيد تسجيل '+(k==='in'?'وارد':'مصروف')+' بمبلغ '+cashM(n)+(c?' — '+c:'')+' بتاريخ '+fd(d)+'؟'))return;
     if(!cashGuard(d,'إضافة '+(k==='in'?'وارد ':'مصروف ')+cashM(n)+' '+c))return;
-    const nid=uid();cashDb()[nid]={id:nid,d,k,n,c,w,by:ME?ME.id:'',byn:ME?ME.name:'',t:Date.now()};
-    logEv('صندوق: '+(k==='in'?'وارد ':'مصروف ')+cashM(n)+(c?' — '+c:''));
+    const nid=uid();cashDb()[nid]=Object.assign({id:nid,d,k,n,c,w,by:ME?ME.id:'',byn:ME?ME.name:'',t:Date.now()},sb||{});
+    logEv('صندوق: '+(k==='in'?'وارد ':'مصروف ')+cashM(n)+(c?' — '+c:'')+(sb?' — '+sb.svn+' عن '+cashPer(sb):''));
     save();render();toast('تم التسجيل ✓');
   }
   else if(a==='cashVoid'){
@@ -2849,7 +2887,7 @@ document.addEventListener('click',e=>{
   else if(a==='cashCsv'){
     const S=cashStm(),rows=[['التاريخ','النوع','البند','البيان','وارد','مصروف','الرصيد','سجّلها','الحالة']];
     if(S.f)rows.push(['','','','رصيد مُرحَّل',S.open>0?S.open:'',S.open<0?-S.open:'',S.open,'','']);
-    S.lines.forEach(({x,run})=>rows.push([x.d,x.k==='in'?'وارد':'مصروف',x.c||'',x.w||'',x.k==='in'?x.n:'',x.k==='out'?x.n:'',x.x?'':run,x.byn||'',x.x?'ملغاة'+(x.xr?' — '+x.xr:''):'']));
+    S.lines.forEach(({x,run})=>rows.push([x.d,x.k==='in'?'وارد':'مصروف',x.c||'',cashWTxt(x),x.k==='in'?x.n:'',x.k==='out'?x.n:'',x.x?'':run,x.byn||'',x.x?'ملغاة'+(x.xr?' — '+x.xr:''):'']));
     rows.push(['','','','الإجمالي',S.s.i,S.s.o,S.close,'','']);
     dl('كشف_حساب_الصندوق_'+today()+'.csv',csv(rows),'text/csv;charset=utf-8');
   }
