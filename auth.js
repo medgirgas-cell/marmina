@@ -77,3 +77,6 @@ onAuthStateChanged(auth, u => {
   else { localStorage.removeItem(OK); loginForm(); }
 });
 window.addEventListener('online', () => auth.currentUser && check(auth.currentUser).catch(showError));
+
+// وقت الخادم (يُستخدم في الغياب التلقائي بدل ساعة الجهاز)
+data.watchServerOffset(o => { if (typeof o === 'number') window.fbSrvOff = o; });

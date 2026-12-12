@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>نظام متابعة شباب ثانوي</title>
 <meta name="theme-color" content="#1f3864">
@@ -12,8 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
+<script src="qrcode.js" defer></script>
+<script src="jsQR.js" defer></script>
 <style>.idc{position:relative}</style>
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--tx:#1d2433;--mu:#6b7385;--bd:#dde2ec;--pr:#1f3864;--pr2:#2f5597;--ok:#1e8e4e;--okb:#d6f2e1;--no:#c62828;--nob:#fde0e0;--wa:#f2a900;--wab:#fff0c4;--in:#eef2fb}
@@ -377,7 +378,7 @@ function flat(d){
   {const g=d.gf||{};Object.keys(g.stock||{}).forEach(k=>m['h:st:'+k]=JSON.stringify(g.stock[k]));Object.keys(g.log||{}).forEach(k=>m['h:lg:'+k]=JSON.stringify(g.log[k]));Object.keys(g.occ||{}).forEach(k=>m['h:oc:'+k]=JSON.stringify(g.occ[k]));Object.keys(g.wk||{}).forEach(k=>m['h:wk:'+k]=JSON.stringify(g.wk[k]));Object.keys(g.pts||{}).forEach(dt=>Object.keys(g.pts[dt]).forEach(sid=>m['h:pt:'+dt+':'+sid]=JSON.stringify(g.pts[dt][sid])))}
   Object.keys(d.cash||{}).forEach(k=>m['c:'+k]=JSON.stringify(d.cash[k]));
   Object.keys(d.asg||{}).forEach(ws=>Object.keys(d.asg[ws]).forEach(id=>m['g:'+ws+':'+id]=d.asg[ws][id]));
-  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay','logClr','appUrl','cashU'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
+  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay','logClr','appUrl','cashU','aaLog'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
   Object.keys(d.au||{}).forEach(k=>m['d:'+k]=JSON.stringify(d.au[k]));
   Object.keys(d.alum||{}).forEach(k=>m['y:'+k]=JSON.stringify(d.alum[k]));
   Object.keys(d.sv||{}).forEach(dt=>Object.keys(d.sv[dt]).forEach(id=>m['v:'+dt+':'+id]=String(d.sv[dt][id])));
@@ -690,7 +691,7 @@ function vAtt(){
   <div class="row noprint"><button class="btn" data-act="allP">الكل حاضر</button><button class="btn dng" data-act="clearAtt">مسح اليوم</button><button class="btn" data-act="dateMgr">🗓 تعديل / حذف التواريخ</button></div></div>
   ${past.length?`<div class="row" style="margin-top:10px"><span class="muted">اجتماعات سابقة:</span>${past.map(x=>`<button class="btn sm" data-act="goAtt" data-d="${x}">${fd(x)}</button>`).join('')}</div>`:''}</div>
   <div class="card">${grChips()}<div class="row" style="margin:8px 0"><span class="badge g">حاضر ${c.P}</span><span class="badge r">غائب ${c.A}</span><span class="badge y">بعذر ${c.E}</span><span class="muted">يُحفظ تلقائيًا • من لم يُسجَّل حضوره يُحسب غائبًا تلقائيًا بعد نهاية اليوم</span>${c.A?`<button class="btn sm pri" data-act="goFu">📞 قائمة الافتقاد (${db.fu.filter(f=>f.open&&myScope(f.sid)).length})</button>`:''}</div>${stack(c)}
-  ${list.length?`<div class="tw"><table>${list.map(s=>{const v=rec[s.id],t=stats(s.id);return `<tr><td>${av(s,34)}<a href="#" data-act="profile" data-id="${s.id}">${esc(s.name)}</a>${t.need?' <span class="badge r">افتقاد</span>':''}</td><td><span class="tg">${[['P','حاضر'],['A','غائب'],['E','بعذر']].map(([k,l])=>`<button class="${k} ${v===k?'on':''}" data-act="setAtt" data-id="${s.id}" data-v="${k}">${l}</button>`).join('')}</span></td><td class="noprint">${v==='A'?contact(s):''}</td></tr>`}).join('')}</table></div>`:'<div class="empty">أضف الشباب أولًا</div>'}</div>`;
+  ${list.length?`<div class="tw"><table>${list.map(s=>{const v=rec[s.id],t=stats(s.id);return `<tr><td>${av(s,34)}<a href="#" data-act="profile" data-id="${s.id}">${esc(s.name)}</a>${aaBadge(state.att,s.id)}${t.need?' <span class="badge r">افتقاد</span>':''}</td><td><span class="tg">${[['P','حاضر'],['A','غائب'],['E','بعذر']].map(([k,l])=>`<button class="${k} ${v===k?'on':''}" data-act="setAtt" data-id="${s.id}" data-v="${k}">${l}</button>`).join('')}</span></td><td class="noprint">${v==='A'?contact(s):''}</td></tr>`}).join('')}</table></div>`:'<div class="empty">أضف الشباب أولًا</div>'}</div>`;
 }
 
 function vEval(){
@@ -700,7 +701,7 @@ function vEval(){
   const sel=v=>`<option value="">—</option>`+[0,1,2,3,4,5].map(n=>`<option value="${n}" ${String(v)===String(n)?'selected':''}>${n}</option>`).join('');
   return `<div class="card"><div class="row sp"><div class="row"><label style="margin:0">تاريخ الأسبوع</label><input type="date" id="evDate" value="${d}"></div><span class="muted">درجة من 0 إلى 5 لكل بند • يُحفظ تلقائيًا</span><button class="btn sm" data-act="dateMgr">🗓 تعديل / حذف التواريخ</button></div>${grChips()}<div class="row" style="margin:10px 0 0"><span class="badge g">حاضر ${c.P}</span><span class="badge r">غائب ${c.A}</span><span class="badge y">بعذر ${c.E}</span>${c.N?`<span class="badge">لم يُسجَّل ${c.N}</span>`:''}<span class="muted">الحضور هنا هو نفس حضور هذا التاريخ ويُحفظ تلقائيًا</span><span class="row noprint" style="margin-inline-start:auto"><button class="btn sm ${state.evOnly?'pri':''}" data-act="evOnly">${state.evOnly?'عرض الكل':'الحاضرون فقط'}</button><button class="btn sm" data-act="allP" data-d="${d}">الكل حاضر</button></span></div>${stack(c)}</div>
   <div class="card">${list.length?`<div class="tw"><table><tr><th>الاسم</th><th>الحضور</th><th>حفظ الترانيم</th><th>الألحان</th><th>الاستجابة</th><th>المجموع</th><th>ملاحظات الأسبوع</th></tr>
-  ${list.map(s=>{const x=rec[s.id]||{};const t=totalOf(x);return `<tr class="sc" style="${att[s.id]==='A'?'opacity:.55':''}"><td>${esc(s.name)}</td><td><span class="tg">${[['P','حاضر'],['A','غائب'],['E','بعذر']].map(([k,l])=>`<button class="${k} ${att[s.id]===k?'on':''}" data-act="setAtt" data-id="${s.id}" data-d="${d}" data-v="${k}">${l}</button>`).join('')}</span></td>${['h','l','r'].map(k=>`<td><select data-ev="${k}" data-id="${s.id}">${sel(x[k])}</select></td>`).join('')}<td id="tot-${s.id}">${tHtml(t)}</td><td><input data-evn data-id="${s.id}" value="${esc(x.n||'')}" placeholder="ملاحظة" style="width:100%;min-width:140px"></td></tr>`}).join('')}</table></div>`:(all.length?'<div class="empty">لا يوجد حاضرون مسجَّلون لهذا التاريخ — سجّل الحضور من الأزرار أعلاه أو اضغط «عرض الكل»</div>':'<div class="empty">أضف الشباب أولًا</div>')}</div>`;
+  ${list.map(s=>{const x=rec[s.id]||{};const t=totalOf(x);return `<tr class="sc" style="${att[s.id]==='A'?'opacity:.55':''}"><td>${esc(s.name)}${aaBadge(d,s.id)}</td><td><span class="tg">${[['P','حاضر'],['A','غائب'],['E','بعذر']].map(([k,l])=>`<button class="${k} ${att[s.id]===k?'on':''}" data-act="setAtt" data-id="${s.id}" data-d="${d}" data-v="${k}">${l}</button>`).join('')}</span></td>${['h','l','r'].map(k=>`<td><select data-ev="${k}" data-id="${s.id}">${sel(x[k])}</select></td>`).join('')}<td id="tot-${s.id}">${tHtml(t)}</td><td><input data-evn data-id="${s.id}" value="${esc(x.n||'')}" placeholder="ملاحظة" style="width:100%;min-width:140px"></td></tr>`}).join('')}</table></div>`:(all.length?'<div class="empty">لا يوجد حاضرون مسجَّلون لهذا التاريخ — سجّل الحضور من الأزرار أعلاه أو اضغط «عرض الكل»</div>':'<div class="empty">أضف الشباب أولًا</div>')}</div>`;
 }
 function totalOf(x){const v=['h','l','r'].filter(k=>x[k]!==''&&x[k]!=null);return v.length?v.reduce((a,k)=>a+ +x[k],0):null}
 function tHtml(t){return t==null?'—':`<b>${t}</b>/15 <span class="badge ${gcls(t)}">${grade(t)}</span>`}
@@ -862,8 +863,8 @@ document.addEventListener('click',e=>{
       save();closeM();render();toast(!id&&sessions().length?'تم الحفظ — الاجتماعات السابقة لن تُحتسب عليه، ويظهر «جديد» حتى يحضر '+NEWMIN+' اجتماعات':'تم الحفظ');break}
     case 'delStudent':{const s=stu(id);if(s&&confirm('حذف '+s.name+' وكل سجلاته؟')){snapBefore('حذف '+s.name);logEv('حذف شاب: '+s.name);asgDrop(id);nodupDrop(id);db.students=db.students.filter(x=>x.id!==id);Object.values(db.att).forEach(d=>delete d[id]);Object.values(db.ev).forEach(d=>delete d[id]);gfDrop(id);db.fu=db.fu.filter(f=>f.sid!==id);save();render()}break}
     case 'profile':profile(id);break;
-    case 'setAtt':{const d=t.dataset.d||state.att;db.att[d]=db.att[d]||{};const v=t.dataset.v;if(db.att[d][id]===v)delete db.att[d][id];else db.att[d][id]=v;autoSync(id,d);syncAuto();save();render();break}
-    case 'allP':{const d=t.dataset.d||state.att;db.att[d]=db.att[d]||{};(t.dataset.d?fsorted():sorted()).forEach(s=>{db.att[d][s.id]='P';autoSync(s.id,d,true)});syncAuto();save();render();break}
+    case 'setAtt':{const d=t.dataset.d||state.att;db.att[d]=db.att[d]||{};const v=t.dataset.v;if(db.att[d][id]===v)delete db.att[d][id];else db.att[d][id]=v;{const aa=db.settings.aaLog;if(aa&&aa[d])aa[d]=aa[d].filter(x=>x!==id)}autoSync(id,d);syncAuto();save();render();break}
+    case 'allP':{const d=t.dataset.d||state.att;db.att[d]=db.att[d]||{};(t.dataset.d?fsorted():sorted()).forEach(s=>{db.att[d][s.id]='P';{const aa=db.settings.aaLog;if(aa&&aa[d])aa[d]=aa[d].filter(x=>x!==s.id)}autoSync(s.id,d,true)});syncAuto();save();render();break}
     case 'clearAtt':if(confirm('مسح حضور '+fd(state.att)+'؟')){snapBefore('مسح حضور '+fd(state.att));delete db.att[state.att];db.students.forEach(s=>autoSync(s.id,state.att,true));syncAuto();save();render()}break;
     case 'syncChip':if(SYNC&&SYNC.on)syncNow();else{state.tab='set';render();window.scrollTo(0,0)}break;
     case 'syncNow':syncNow().then(ok=>{if(ok)toast('تمت المزامنة ✓');else if(sStat.s==='err')toast('⚠ '+sStat.m)});break;
@@ -1350,11 +1351,13 @@ async function pwSave(){
 
 
 function bkBanner(){
-  if(!can('cfg')||!db.students.length||(typeof SYNC!=='undefined'&&SYNC&&SYNC.on))return '';
+  if(!can('cfg')||!db.students.length)return '';
+  const on=typeof SYNC!=='undefined'&&SYNC&&SYNC.on;
   let t=0;try{t=+localStorage.getItem(LBK)||0}catch(e){}
   const d=t?Math.floor((Date.now()-t)/864e5):null;
-  if(d!==null&&d<14)return '';
-  return `<div class="card" style="border-color:#e0a800"><b>💾 النسخة الاحتياطية</b><p class="muted" style="margin:6px 0">${d===null?'لم تأخذ نسخة احتياطية بعد':'آخر نسخة احتياطية منذ '+d+' يومًا'}. بياناتك محفوظة في هذا المتصفح فقط، وأي مسح لبيانات المتصفح أو ضياع الجهاز يضيعها.</p><button class="btn sm pri" data-act="exp">⬇ خذ نسخة الآن</button></div>`;
+  if(d!==null&&d<(on?30:14))return '';
+  const why=on?'المزامنة ليست نسخة احتياطية: أي حذف أو خطأ ينتقل لكل الأجهزة. احتفظ بنسخة مشفّرة خارج التطبيق (Drive أو جهازك).':'بياناتك محفوظة في هذا المتصفح فقط، وأي مسح لبيانات المتصفح أو ضياع الجهاز يضيعها.';
+  return `<div class="card" style="border-color:#e0a800"><b>💾 النسخة الاحتياطية</b><p class="muted" style="margin:6px 0">${d===null?'لم تأخذ نسخة احتياطية بعد':'آخر نسخة احتياطية منذ '+d+' يومًا'}. ${why}</p><button class="btn sm pri" data-act="exp">⬇ خذ نسخة الآن</button></div>`;
 }
 
 /* نسخ احتياطي مشفّر */
@@ -1824,7 +1827,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.27.0',APP_DATE='2026-12-12';
+const APP_VER='3.28.0',APP_DATE='2026-12-12';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -3406,20 +3409,28 @@ document.addEventListener('click',e=>{
 
 /* ---------- غياب تلقائي: من لم يُسجَّل حضوره بنهاية اليوم يُحسب غائبًا ---------- */
 const AUTO_ABS_FROM='2026-12-10';
+function trustToday(){ // تاريخ موثوق: من وقت خادم Firebase، ولا يُعتمد على ساعة الجهاز عند وجود مزامنة
+  const off=window.fbSrvOff;
+  if(typeof off==='number'){const d=new Date(Date.now()+off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  if(typeof SYNC!=='undefined'&&SYNC&&SYNC.on)return null;
+  return today();
+}
+const aaBadge=(d,id)=>{const a=db.settings.aaLog;return a&&a[d]&&a[d].includes(id)&&(db.att[d]||{})[id]==='A'?' <span class="badge" title="سُجّل غيابه تلقائيًا بعد نهاية اليوم">تلقائي</span>':''};
 function autoAbsent(){
   try{
     if(secOn()&&(!ME||!can('att')))return;
-    const t=today(),ys=db.settings.yearStart||'';let n=0;const ds=new Set();
+    const t=trustToday();if(!t)return;const ys=db.settings.yearStart||'';let n=0;const ds=new Set();
     Object.keys(db.att).forEach(d=>{
       if(d>=t||d<AUTO_ABS_FROM||d<ys)return;
       const rec=db.att[d];if(!rec||!Object.keys(rec).length)return;
       db.students.forEach(s=>{
         if(rec[s.id])return;
         if(s.added&&s.added>d)return;
-        rec[s.id]='A';autoSync(s.id,d,true);n++;ds.add(d);
+        rec[s.id]='A';autoSync(s.id,d,true);n++;ds.add(d);const aa=(db.settings.aaLog=db.settings.aaLog||{});(aa[d]=aa[d]||[]).push(s.id);
       });
     });
     if(!n)return;
+    {const aa=db.settings.aaLog||{},ks=Object.keys(aa).sort();while(ks.length>40)delete aa[ks.shift()]}
     syncAuto();save();
     toast('تم تسجيل غياب تلقائي لمن لم يُسجَّل حضوره ('+n+') في: '+[...ds].sort().map(fd).join('، '));
     const ae=document.activeElement;
