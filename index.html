@@ -375,7 +375,7 @@ function flat(d){
   {const g=d.gf||{};Object.keys(g.stock||{}).forEach(k=>m['h:st:'+k]=JSON.stringify(g.stock[k]));Object.keys(g.log||{}).forEach(k=>m['h:lg:'+k]=JSON.stringify(g.log[k]));Object.keys(g.occ||{}).forEach(k=>m['h:oc:'+k]=JSON.stringify(g.occ[k]));Object.keys(g.wk||{}).forEach(k=>m['h:wk:'+k]=JSON.stringify(g.wk[k]));Object.keys(g.pts||{}).forEach(dt=>Object.keys(g.pts[dt]).forEach(sid=>m['h:pt:'+dt+':'+sid]=JSON.stringify(g.pts[dt][sid])))}
   Object.keys(d.cash||{}).forEach(k=>m['c:'+k]=JSON.stringify(d.cash[k]));
   Object.keys(d.asg||{}).forEach(ws=>Object.keys(d.asg[ws]).forEach(id=>m['g:'+ws+':'+id]=d.asg[ws][id]));
-  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay','logClr','appUrl','cashU','aaLog'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
+  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay','logClr','appUrl','cashU','aaLog','svGone'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
   Object.keys(d.au||{}).forEach(k=>m['d:'+k]=JSON.stringify(d.au[k]));
   Object.keys(d.alum||{}).forEach(k=>m['y:'+k]=JSON.stringify(d.alum[k]));
   Object.keys(d.sv||{}).forEach(dt=>Object.keys(d.sv[dt]).forEach(id=>m['v:'+dt+':'+id]=String(d.sv[dt][id])));
@@ -1319,7 +1319,7 @@ async function userSave(id){
   if(!adminsLeft(next)){toast('لازم يبقى أمين مرحلة فعّال واحد على الأقل');return}
   $('#uGo').disabled=true;
   if(pw){const p=await mkPw(pw);rec.salt=p.salt;rec.h=p.h}
-  db.users=next;save();closeM();
+  db.users=next;svClaim(rec);save();closeM();
   logEv((cur?'تعديل المستخدم: ':'إضافة مستخدم: ')+name+' ('+ROLES[role]+(grades.length?' - '+grades.join('، '):'')+')'+(pw&&cur?' + كلمة سر جديدة':''));
   render();toast('تم الحفظ ✓');
 }
@@ -1329,6 +1329,7 @@ function userDel(id){
   const next=db.users.filter(x=>x.id!==id);
   if(!adminsLeft(next)){toast('لازم يبقى أمين مرحلة فعّال واحد على الأقل');return}
   if(!confirm('حذف المستخدم '+u.name+'؟'))return;
+  if(svMob(u.ph))svGoneSet(u.id,u.name,svMob(u.ph));
   db.users=next;save();logEv('حذف المستخدم: '+u.name);render();toast('تم الحذف');
 }
 function pwForm(){
@@ -1828,7 +1829,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.31.0',APP_DATE='2026-12-13';
+const APP_VER='3.31.1',APP_DATE='2026-12-14';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2753,10 +2754,24 @@ const cashSum=l=>l.reduce((o,x)=>{if(x.k==='in')o.i+=+x.n||0;else o.o+=+x.n||0;r
 const cashPer=x=>x&&x.p1?(x.p1===x.p2?gfMName(x.p1):gfMName(x.p1)+' إلى '+gfMName(x.p2)):'';
 const cashWTxt=x=>(x.w||'')+(x.p1?(x.w?' | ':'')+'اشتراك '+(x.svn||'')+' — '+cashPer(x):'');
 const cashSubTag=x=>x.p1?`<div class="muted">اشتراك ${esc(x.svn||'')} • عن ${esc(cashPer(x))}</div>`:'';
+/* ربط اشتراكات خادم محذوف بحسابه الجديد برقم الموبايل (بدون تعديل حركات الصندوق) */
+const svMob=p=>{const n=waNum(p||'');return n.length>=10?n:''};
+function svIdOf(x){
+  const us=db.users||[];if(!x.sv||us.some(u=>u.id===x.sv))return x.sv;
+  const g=(db.settings.svGone||{})[x.sv],m=(g&&g.m)||x.svm;if(!m)return x.sv;
+  const f=us.filter(u=>u.role!=='viewer'&&svMob(u.ph)===m);return f.length===1?f[0].id:x.sv;
+}
+function svGoneSet(id,n,m){db.settings.svGone=Object.assign({},db.settings.svGone,{[id]:{n,m}})}
+/* اشتراكات حُذف صاحبها قبل هذا الإصدار: لا رقم محفوظ لها، فيُطلب تأكيد الربط */
+function svClaim(u){
+  const m=svMob(u.ph);if(!m||u.role==='viewer')return;
+  const ids=[...new Set(cashAll().filter(x=>x.p1&&x.sv&&!x.svm&&nu(x.svn)===nu(u.name)&&!db.users.some(a=>a.id===x.sv)&&!((db.settings.svGone||{})[x.sv]||{}).m).map(x=>x.sv))];
+  if(ids.length&&confirm('توجد اشتراكات سابقة باسم «'+u.name+'» لحساب محذوف. ربطها برقم الموبايل '+u.ph+'؟'))ids.forEach(i=>svGoneSet(i,u.name,m));
+}
 function cashSubRows(){
   const live=cashAll().filter(x=>!x.x&&x.p1&&x.k==='in'),M=new Map();
   (db.users||[]).filter(u=>u.on!==false&&u.role!=='viewer').forEach(u=>M.set('u:'+u.id,{name:u.name,list:[]}));
-  live.forEach(x=>{const key=x.sv?'u:'+x.sv:'n:'+(x.svn||'');if(!M.has(key))M.set(key,{name:x.svn||'—',list:[]});M.get(key).list.push(x)});
+  live.forEach(x=>{const id=svIdOf(x),key=id?'u:'+id:'n:'+(x.svn||'');if(!M.has(key))M.set(key,{name:x.svn||'—',list:[]});M.get(key).list.push(x)});
   const cur=today().slice(0,7),mi=m=>(+m.slice(0,4))*12+(+m.slice(5,7));
   return [...M.values()].map(r=>{
     r.list.sort((a,b)=>String(b.p2).localeCompare(String(a.p2))||String(b.d).localeCompare(String(a.d))||(+b.t||0)-(+a.t||0));
@@ -2859,9 +2874,9 @@ document.addEventListener('click',e=>{
       const svn=el?(el.tagName==='SELECT'?(((db.users||[]).find(u=>u.id===svid)||{}).name||''):el.value.trim().slice(0,40)):'';
       if(!svn){toast('اختر الخادم صاحب الاشتراك');return}
       if(!/^\d{4}-\d{2}$/.test(p1)||!/^\d{4}-\d{2}$/.test(p2)||p2<p1){toast('حدّد فترة الاشتراك بشكل صحيح (من شهر إلى شهر)');return}
-      const clash=cashAll().find(x=>!x.x&&x.p1&&x.k==='in'&&(svid?x.sv===svid:x.svn===svn)&&!(p2<x.p1||p1>x.p2));
+      const clash=cashAll().find(x=>!x.x&&x.p1&&x.k==='in'&&(svid?svIdOf(x)===svid:x.svn===svn)&&!(p2<x.p1||p1>x.p2));
       if(clash&&!confirm('تنبيه: '+svn+' له اشتراك مسدَّد عن فترة تتقاطع مع هذه ('+cashPer(clash)+'). تسجيل مرة أخرى؟'))return;
-      sb={sv:svid,svn,p1,p2};
+      sb={sv:svid,svn,p1,p2,svm:svMob(((db.users||[]).find(u=>u.id===svid)||{}).ph)};
     }
     if(!confirm('تأكيد تسجيل '+(k==='in'?'وارد':'مصروف')+' بمبلغ '+cashM(n)+(c?' — '+c:'')+' بتاريخ '+fd(d)+'؟'))return;
     if(!cashGuard(d,'إضافة '+(k==='in'?'وارد ':'مصروف ')+cashM(n)+' '+c))return;
