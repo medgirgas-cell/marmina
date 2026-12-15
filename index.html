@@ -2368,6 +2368,9 @@ const gfMon=()=>state.gm||(state.gm=today().slice(0,7));
 const gfRule=()=>({att:Math.min(100,Math.max(1,+db.settings.gfAtt||75)),pts:Math.max(1,+db.settings.gfPts||30),top:Math.max(0,+db.settings.gfTop||0)});
 const gfStock=()=>Object.values(gfDb().stock).sort((a,b)=>String(a.n).localeCompare(String(b.n),'ar'));
 const gfLow=()=>gfStock().filter(x=>(+x.q||0)<=(+x.low||0));
+/* الهدية لا تُحذف عند نفاد رصيدها: تبقى بصفر وتظهر في «مطلوب شراؤها» */
+const gfLowTxt=x=>esc(x.n)+' ('+((+x.q||0)>0?(+x.q||0):'نفد — يلزم شراء')+')';
+const gfLastIn=gid=>{const l=Object.values(gfDb().log).filter(x=>x.k==='in'&&x.gid===gid).sort((a,b)=>String(b.d).localeCompare(String(a.d)))[0];return l?+l.n||0:0};
 const gfDone=(k,m,sid)=>Object.values(gfDb().log).find(x=>x.k===k&&x.m===m&&x.sid===sid);
 function gfDrop(id){Object.values(gfDb().pts).forEach(d=>delete d[id])}
 function gfEvPts(M){ // نقاط تلقائية من التقييم: ترانيم = حفظ الترانيم (+ الألحان)، تفاعل = الاستجابة
@@ -2418,7 +2421,7 @@ function vGifts(){
   const tabs=[['m','🗓 مواظبة الشهر'],['p','⭐ النقاط'],['o','🎉 المناسبات'],['s','📦 المخزون'],['l','📜 السجل'],['x','💰 المصروفات'],['b','🎂 بيان أعياد الميلاد'],['y','📋 هدايا العام']];
   const head=`<div class="card"><div class="row sp"><h2 style="margin:0">🎁 الهدايا</h2>${(t==='m'||t==='p'||t==='o'||t==='x')?`<div class="row"><label style="margin:0">الشهر</label><input type="month" id="gfM" value="${M}"></div>`:''}</div>
   <div class="tg" style="margin-top:10px;flex-wrap:wrap">${tabs.map(x=>`<button class="${t===x[0]?'P on':''}" data-act="gfT" data-v="${x[0]}">${x[1]}${x[0]==='s'&&low.length?` <span class="badge r">${low.length}</span>`:''}</button>`).join('')}</div>
-  ${low.length&&t!=='s'?`<div style="margin-top:10px"><span class="badge r">⚠ مخزون منخفض:</span> ${low.map(x=>esc(x.n)+' ('+(+x.q||0)+')').join('، ')}</div>`:''}</div>`;
+  ${low.length&&t!=='s'?`<div style="margin-top:10px"><span class="badge r">⚠ مخزون منخفض:</span> ${low.map(gfLowTxt).join('، ')}</div>`:''}</div>`;
   return head+({m:gfViewM,p:gfViewP,o:gfViewO,s:gfViewS,l:gfViewL,x:gfViewX,b:gfViewB,y:gfViewY}[t]||gfViewM)(M);
 }
 
@@ -2469,9 +2472,10 @@ function gfViewO(M){
 /* 4) المخزون */
 function gfViewS(){
   const st=gfStock();
-  return `<div class="card"><h3 style="margin-top:0">إضافة هدية / توريد كمية</h3><div class="fg"><div><label>اسم الهدية</label><input id="gfSn" placeholder="مثلًا: صليب / كتاب / حلوى"></div><div><label>الكمية</label><input id="gfSq" type="number" min="1" value="10"></div><div><label>سعر الوحدة (ج)</label><input id="gfSp" type="number" min="0" step="0.5" placeholder="لحساب المصروفات"></div>${can('cfg')?`<div><label>تنبيه عند وصول المخزون إلى</label><input id="gfSl" type="number" min="0" value="3"></div>`:''}</div>
+  const need=gfLow();
+  return `${need.length?`<div class="card"><h3 style="margin-top:0">🛒 مطلوب شراؤها</h3><div class="tw"><table><tr><th>الهدية</th><th>المتاح</th><th>آخر كمية موردة</th></tr>${need.map(x=>`<tr><td>${esc(x.n)}</td><td><span class="badge r">${(+x.q||0)>0?+x.q:'نفد'}</span></td><td>${gfLastIn(x.id)||'—'}</td></tr>`).join('')}</table></div><p class="muted" style="margin:8px 0 0">الهدايا المنتهية تبقى هنا بصفر ولا تُحذف، فاستخدم «توريد كمية» عند شرائها من جديد.</p></div>`:''}<div class="card"><h3 style="margin-top:0">إضافة هدية / توريد كمية</h3><div class="fg"><div><label>اسم الهدية</label><input id="gfSn" placeholder="مثلًا: صليب / كتاب / حلوى"></div><div><label>الكمية</label><input id="gfSq" type="number" min="1" value="10"></div><div><label>سعر الوحدة (ج)</label><input id="gfSp" type="number" min="0" step="0.5" placeholder="لحساب المصروفات"></div>${can('cfg')?`<div><label>تنبيه عند وصول المخزون إلى</label><input id="gfSl" type="number" min="0" value="3"></div>`:''}</div>
   <div style="margin-top:8px"><button class="btn pri" data-act="gfStAdd">+ حفظ في المخزون</button> <span class="muted">لو الاسم موجود تُضاف الكمية عليه${can('cfg')?'':' (دون تغيير سعره)'}</span></div></div>
-  <div class="card">${st.length?`<div class="tw"><table><tr><th>الهدية</th><th>المتاح</th><th>سعر الوحدة (ج)</th><th>قيمة المخزون</th><th>حد التنبيه</th><th>توريد كمية</th><th></th></tr>${st.map(x=>{const lo=(+x.q||0)<=(+x.low||0);return `<tr><td>${esc(x.n)}</td><td><span class="badge ${lo?'r':'g'}">${+x.q||0}</span>${lo?' ⚠':''}</td><td>${can('cfg')?`<input type="number" min="0" step="0.5" data-gfpr="${x.id}" value="${+x.pr||0}" style="width:80px">`:(+x.pr||0)}</td><td>${gfMoney((+x.q||0)*(+x.pr||0))}</td><td>${can('cfg')?`<input type="number" min="0" data-gfl="${x.id}" value="${+x.low||0}" style="width:70px">`:(+x.low||0)}</td><td><input type="number" min="1" id="gfR-${x.id}" placeholder="الكمية" style="width:70px"> ${can('cfg')?`<input type="number" min="0" step="0.5" id="gfRp-${x.id}" placeholder="سعر الوحدة" style="width:90px"> `:''}<button class="btn sm" data-act="gfRestock" data-id="${x.id}">+ إضافة</button></td><td><button class="btn sm dng" data-act="gfStDel" data-id="${x.id}">حذف</button></td></tr>`}).join('')}</table></div><p class="muted" style="margin:8px 0 0">إجمالي قيمة المخزون الحالي: <b>${gfMoney(st.reduce((s,x)=>s+(+x.q||0)*(+x.pr||0),0))}</b> • سعر الوحدة المكتوب عند التوريد يُحفظ لهذه الدفعة ويصير سعر الهدية للتسليمات القادمة.</p>`:'<div class="empty">المخزون فارغ — أضف أول هدية من النموذج أعلاه</div>'}</div>`;
+  <div class="card">${st.length?`<div class="tw"><table><tr><th>الهدية</th><th>المتاح</th><th>سعر الوحدة (ج)</th><th>قيمة المخزون</th><th>حد التنبيه</th><th>توريد كمية</th><th></th></tr>${st.map(x=>{const lo=(+x.q||0)<=(+x.low||0);return `<tr><td>${esc(x.n)}</td><td><span class="badge ${lo?'r':'g'}">${(+x.q||0)>0?+x.q:'نفد'}</span>${lo?' ⚠':''}</td><td>${can('cfg')?`<input type="number" min="0" step="0.5" data-gfpr="${x.id}" value="${+x.pr||0}" style="width:80px">`:(+x.pr||0)}</td><td>${gfMoney((+x.q||0)*(+x.pr||0))}</td><td>${can('cfg')?`<input type="number" min="0" data-gfl="${x.id}" value="${+x.low||0}" style="width:70px">`:(+x.low||0)}</td><td><input type="number" min="1" id="gfR-${x.id}" placeholder="الكمية" style="width:70px"> ${can('cfg')?`<input type="number" min="0" step="0.5" id="gfRp-${x.id}" placeholder="سعر الوحدة" style="width:90px"> `:''}<button class="btn sm" data-act="gfRestock" data-id="${x.id}">+ إضافة</button></td><td><button class="btn sm dng" data-act="gfStDel" data-id="${x.id}">حذف</button></td></tr>`}).join('')}</table></div><p class="muted" style="margin:8px 0 0">إجمالي قيمة المخزون الحالي: <b>${gfMoney(st.reduce((s,x)=>s+(+x.q||0)*(+x.pr||0),0))}</b> • سعر الوحدة المكتوب عند التوريد يُحفظ لهذه الدفعة ويصير سعر الهدية للتسليمات القادمة.</p>`:'<div class="empty">المخزون فارغ — أضف أول هدية من النموذج أعلاه</div>'}</div>`;
 }
 
 /* 5) السجل */
@@ -2635,7 +2639,7 @@ function gfCard(){
   const low=gfLow(),P=gfPrevMonth(),hasS=sessions().some(d=>d.startsWith(P)),pend=hasS?gfEligAtt(P).filter(r=>!gfDone('att',P,r.s.id)).length:0,fm=gfFirstMeet(P);
   const bdP=(()=>{const td=today(),S=gfSYof(td);return gfBdRows(S).filter(r=>!r.l&&r.dt>=td&&Math.round((new Date(r.dt+'T12:00:00')-new Date(td+'T12:00:00'))/864e5)<=7)})();
   if(!low.length&&!pend&&!bdP.length)return '';
-  return `<div class="card"><div class="row sp"><b>🎁 الهدايا</b><button class="btn sm" data-act="gfGo">فتح</button></div>${pend?`<div style="margin-top:6px"><span class="badge y">${pend}</span> مستحق لهدية مواظبة ${gfMName(P)} لم يستلم بعد${fm?' — موعد التسليم: أول اجتماع '+fd(fm)+(today()>fm?' (متأخر)':''):''}</div>`:''}${bdP.length?`<div style="margin-top:6px"><span class="badge y">🎂 ${bdP.length}</span> عيد ميلاد خلال أسبوع لم تُسلَّم هديته: ${bdP.map(r=>esc(r.s.name.split(' ')[0])+' ('+r.dd+'/'+r.mm+')').join('، ')}</div>`:''}${low.length?`<div style="margin-top:6px"><span class="badge r">⚠ مخزون منخفض</span> ${low.map(x=>esc(x.n)+' ('+(+x.q||0)+')').join('، ')}</div>`:''}</div>`;
+  return `<div class="card"><div class="row sp"><b>🎁 الهدايا</b><button class="btn sm" data-act="gfGo">فتح</button></div>${pend?`<div style="margin-top:6px"><span class="badge y">${pend}</span> مستحق لهدية مواظبة ${gfMName(P)} لم يستلم بعد${fm?' — موعد التسليم: أول اجتماع '+fd(fm)+(today()>fm?' (متأخر)':''):''}</div>`:''}${bdP.length?`<div style="margin-top:6px"><span class="badge y">🎂 ${bdP.length}</span> عيد ميلاد خلال أسبوع لم تُسلَّم هديته: ${bdP.map(r=>esc(r.s.name.split(' ')[0])+' ('+r.dd+'/'+r.mm+')').join('، ')}</div>`:''}${low.length?`<div style="margin-top:6px"><span class="badge r">⚠ مخزون منخفض</span> ${low.map(gfLowTxt).join('، ')}</div>`:''}</div>`;
 }
 
 /* الأحداث */
@@ -2649,7 +2653,7 @@ document.addEventListener('click',e=>{
   if(a==='gfT'){state.gt=t.dataset.v;render()}
   else if(a==='gfAddOpen'){
     const k=t.dataset.k,m=t.dataset.m;if(!gfCanGive(k)){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
-    const st=gfStock().filter(x=>(+x.q||0)>0);if(!st.length){toast('لا توجد هدايا متاحة في المخزون');return}
+    const st=gfStock().filter(x=>(+x.q||0)>0);if(!st.length){toast('لا توجد هدايا متاحة — وَرِّد كمية من تبويب المخزون');return}
     GF_ADD={k,m,why:t.dataset.why};const avail=sorted().filter(s=>!gfDone(k,m,s.id));
     openM(`<div class="row sp"><h2 style="margin:0">➕ إضافة آخرين للتسليم</h2><button class="btn sm" data-act="closeM">✕</button></div>
     <p class="muted" style="margin:6px 0">اختر مخدومين إضافيين غير المحدَّدين. تُسجَّل الكمية والقيمة في المخزون والسجل والمصروفات، ويُكتب «إضافي» بجانب السبب.</p>
@@ -2698,7 +2702,7 @@ document.addEventListener('click',e=>{
     const lid=uid();g.log[lid]={id:lid,d:today(),sid:'',nm:'',k:'in',m:'',gid:it.id,g:it.n,n:q,pr:+it.pr||0,why:'توريد',by:ME?ME.name:''};cashGift(g.log[lid]);
     save();render();toast('تمت الإضافة للمخزون ✓')}
   else if(a==='gfRestock'){const it=g.stock[id],q=Math.floor(+($('#gfR-'+id)||{}).value),rp=+($('#gfRp-'+id)||{}).value;if(!it||!(q>0)){toast('اكتب كمية صحيحة');return}if(!confirm('تأكيد توريد '+q+' من «'+it.n+'»؟'))return;if(rp>0&&can('cfg'))it.pr=rp;it.q=(+it.q||0)+q;const lid=uid();g.log[lid]={id:lid,d:today(),sid:'',nm:'',k:'in',m:'',gid:id,g:it.n,n:q,pr:+it.pr||0,why:'توريد',by:ME?ME.name:''};cashGift(g.log[lid]);save();render();toast('تمت إضافة '+q+' ✓')}
-  else if(a==='gfStDel'){const it=g.stock[id];if(it&&confirm('حذف «'+it.n+'» من المخزون؟ (السجل يبقى كما هو)')){snapBefore('حذف هدية من المخزون');delete g.stock[id];save();render()}}
+  else if(a==='gfStDel'){const it=g.stock[id];if(it&&confirm('حذف «'+it.n+'» من المخزون؟\nلا تحذفها إن كنت ستشتريها مرة أخرى: تبقى بصفر وتظهر في «مطلوب شراؤها».\n(السجل يبقى كما هو)')){snapBefore('حذف هدية من المخزون');delete g.stock[id];save();render()}}
   else if(a==='gfUndo'){
     const x=g.log[id];if(!x||!confirm(x.k==='in'?'التراجع عن هذا التوريد (خصم الكمية من المخزون)؟':'التراجع عن تسليم «'+x.g+'» إلى '+x.nm+'؟ (ترجع الهدية للمخزون)'))return;
     snapBefore('تراجع عن سجل هدية');if(x.k==='in')cashGiftUndo(x.id);else if(x.cf==='d')cashBdUndo(x.id);const it=g.stock[x.gid];
