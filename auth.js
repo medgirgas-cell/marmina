@@ -42,20 +42,33 @@ async function account() {
   if (!u) return loginForm();
   const nodes = [el('p', u.email)];
   show('حسابي', ...nodes, btn('إغلاق', hide), btn('تسجيل الخروج', () => signOut(auth)));
-  if (!(await data.isAdmin(u.uid))) return;
+  if (!(await data.isAdmin(u.uid))) {
+    inner.append(el('p', 'هذا الحساب ليس أمين مرحلة، لذلك لا تظهر له طلبات الانضمام.'),
+      el('p', 'المعرّف (UID):'), el('code', u.uid, { dir: 'ltr' }),
+      btn('نسخ المعرّف', async () => { await navigator.clipboard.writeText(u.uid); msg.textContent = 'تم النسخ'; }),
+      el('p', 'لتعيينه أمينًا: في Firebase افتح Realtime Database ثم أضف admins ← هذا المعرّف = true (قيمة منطقية وليست نصًا).'));
+    return;
+  }
   const [pending, members, emails] = await Promise.all([data.listPending(), data.listMembers(), data.memberEmails()]);
   inner.append(el('h3', 'طلبات الانضمام'));
+  if (!Object.keys(pending).length) inner.append(el('p', 'لا توجد طلبات حاليًا'));
   for (const [id, p] of Object.entries(pending))
     inner.append(el('span', p.email), btn('موافقة', async () => { await data.approve(id, p.email); await account(); }), btn('رفض', async () => { await data.revoke(id); await account(); }));
   inner.append(el('h3', 'الخدام المعتمدون'));
+  if (!Object.keys(members).length) inner.append(el('p', 'لا يوجد خدام معتمدون'));
   for (const id of Object.keys(members))
     inner.append(el('span', emails[id] || id), btn('إلغاء الصلاحية', async () => { await data.revoke(id); await account(); }));
+}
+
+async function badge(uid) {
+  try { const n = (await data.isAdmin(uid)) ? Object.keys(await data.listPending()).length : 0; openBtn.textContent = '☁️ الحساب' + (n ? ' (' + n + ')' : ''); } catch { }
 }
 
 async function check(u) {
   if (!navigator.onLine) return;
   if ((await data.isAdmin(u.uid)) || (await data.isMember(u.uid))) {
     localStorage.setItem(OK, u.uid); hide();
+    badge(u.uid);
     await data.saveProfile(u.uid, { email: u.email, lastSeen: Date.now() });
     window.syncNow?.();
   } else {
