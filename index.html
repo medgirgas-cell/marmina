@@ -236,8 +236,8 @@ body.locked header,body.locked nav,body.locked main{display:none}
 <script>
 'use strict';
 const KEY='youthTracker.v1';
-const DEF_BMSG='سلام ونعمة يا {الاسم} ✝️\nكنيستك فرحانة بيك في عيد ميلادك 🎂 وبنصلي إن سنتك الجديدة تكون مليانة نعمة وسلام في حضن المسيح.\n"يُبَارِكُكَ الرَّبُّ وَيَحْرُسُكَ" (عد 6: 24)\nخدام اجتماع ثانوي - كنيستك ⛪';
-const DEF_MSG='سلام ونعمة يا {الاسم} ✝️\nكنيستك بتفتقدك بمحبة الأبوة، ومكانك وسطنا محدش يملاه. حابين نطمن عليك، ولو فيه حاجة تعباك إحنا معاك وبنصلي علشانك.\n"أَنَا أَرْعَى غَنَمِي وَأُرْبِضُهَا" (حز 34: 15)\nخدام اجتماع ثانوي - كنيستك ⛪';
+const DEF_BMSG='سلام ونعمة يا {الاسم} ✝️\nعيد ميلاد سعيد 🎂 ربنا يبارك سنتك الجديدة ويحفظك، وكلنا في الجمعية بنصلي لأجلك.\nجمعية مارمينا - كفر النجار ⛪';
+const DEF_MSG='سلام ونعمة يا {الاسم} ✝️\nافتقدنا وجودك في الاجتماع، وحضورك مهم لينا ولك. مستنيينك يوم الجمعة الساعة 2، وإحنا كخدام بنحبك وبنصلي لأجلك.\nجمعية مارمينا - كفر النجار ⛪';
 let db=load();
 const state={tab:'home',q:'',att:today(),ev:today(),fuF:'pending',repQ:'',gr:'',evOnly:false};
 let bc=null;try{bc=new BroadcastChannel('youthTracker')}catch(e){}
@@ -749,7 +749,7 @@ function vRep(){
 
 /* ---------- group messages ---------- */
 const G={sel:{},who:'student',text:null,track:true,sent:{},smsPending:false};
-const gPresets=()=>[['absent','افتقاد الغياب',db.settings.msg||DEF_MSG,true],['remind','تذكير بالاجتماع','سلام ونعمة يا {الاسم} ✝️\nكنيستك مستنياك في اجتماع الأسبوع الجاي علشان نفرح سوا في حضور ربنا.\n"فَرِحْتُ بِالْقَائِلِينَ لِي: إِلَى بَيْتِ الرَّبِّ نَذْهَبُ" (مز 122: 1)\nخدام اجتماع ثانوي - كنيستك ⛪',false],['free','رسالة عامة','سلام ونعمة يا {الاسم}.. ',false]];
+const gPresets=()=>[['absent','افتقاد الغياب',db.settings.msg||DEF_MSG,true],['remind','تذكير بالاجتماع','سلام ونعمة يا {الاسم} ✝️\nاجتماعنا يوم الجمعة الساعة 2، وحضورك مهم ومستنيين نشوفك. ربنا يحفظك.\nجمعية مارمينا - كفر النجار ⛪',false],['free','رسالة عامة','سلام ونعمة يا {الاسم}.. ',false]];
 const gNum=s=>G.who==='parent'?s.parentPhone:s.phone;
 const gFirst=s=>(s.name||'').split(' ')[0];
 const gText=()=>G.text==null?(db.settings.msg||DEF_MSG):G.text;
@@ -2207,7 +2207,7 @@ function riskRepCard(){
 }
 
 /* رسائل أولياء الأمور الشهرية */
-const PMSG_DEF='سلام ونعمة ✝️\nمن كنيستكم، بمحبة واهتمام بأولادنا.\nتقرير شهر {الشهر} عن {الاسم}:\n• الحضور: {الحضور} من {الاجتماعات} اجتماعات ({النسبة})\n• التقييم العام: {التقييم} من 15\n"رَبِّ الْوَلَدَ فِي طَرِيقِهِ" (أم 22: 6)\nنشكر تعبكم ومشاركتكم، ونذكركم في صلواتنا.\nخدام اجتماع ثانوي - كنيستك ⛪';
+const PMSG_DEF='سلام ونعمة ✝️\nمن جمعية مارمينا - كفر النجار.\nتقرير شهر {الشهر} عن {الاسم}:\n• الحضور: {الحضور} من {الاجتماعات} اجتماعات ({النسبة})\n• التقييم العام: {التقييم} من 15\nنشكر متابعتكم، ونذكركم في صلواتنا.';
 const pmPhone=s=>s.parentPhone||s.phone||'';
 function pmText(s,r,M){
   return (db.settings.pmsg||PMSG_DEF).replace(/\{الاسم\}/g,s.name).replace(/\{الشهر\}/g,mName(M)).replace(/\{الحضور\}/g,r.p).replace(/\{الاجتماعات\}/g,r.tot).replace(/\{النسبة\}/g,r.isNew?'جديد':r.pct==null?'—':r.pct+'%').replace(/\{التقييم\}/g,r.ev==null?'—':f1(r.ev));
@@ -3118,7 +3118,7 @@ function certOpen(){
   <div class="fg" style="margin-top:10px"><div><label>العام</label><input id="cY" value="${eduYear()}"></div><div><label>عنوان الشهادة</label><input id="cT" value="شهادة تقدير"></div>
   <div><label>حد أدنى لنسبة الحضور %</label><select id="cTh">${[90,80,75,60,50].map(v=>`<option ${v===75?'selected':''}>${v}</option>`).join('')}</select></div><div><label>أقل عدد اجتماعات مسجّلة</label><input id="cMin" type="number" value="4" min="1"></div>
   <div><label>التوقيع الأول (الوظيفة)</label><input id="cS1" value="أمين الخدمة"></div><div><label>التوقيع الثاني</label><input id="cS2" value="كاهن الكنيسة"></div></div>
-  <div class="f"><label>نص الشهادة (المتغيرات: {الاسم} {النسبة} {العام} {الكنيسة})</label><textarea id="cB" rows="3" style="width:100%">تقدّر ${esc(db.settings.cls)} الابن {الاسم} لمواظبته على حضور اجتماعات الخدمة وحسن التزامه خلال العام {العام}، بنسبة حضور {النسبة}. ربنا يبارك حياته وخدمته.</textarea></div>
+  <div class="f"><label>نص الشهادة (المتغيرات: {الاسم} {النسبة} {العام} {الكنيسة})</label><textarea id="cB" rows="3" style="width:100%">تقدّر ${esc(db.settings.cls)} {الاسم} على المواظبة وحسن الالتزام بحضور اجتماعات الخدمة خلال العام {العام}، بنسبة حضور {النسبة}. ربنا يبارك المسيرة والخدمة.</textarea></div>
   <label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="cP" checked> إظهار صورة الشاب</label>
   <div id="cL" style="max-height:200px;overflow:auto;margin:8px 0"></div>
   <div class="row"><button class="btn pri" data-act="certGo">معاينة وطباعة</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
@@ -3407,6 +3407,8 @@ document.addEventListener('click',e=>{
   else if(a==='share')window.open('https://wa.me/?text='+encodeURIComponent('ملخص الأسبوع\n'+weekData().map(([n,l])=>`\n*${n}* (${l.length})\n${l.join('، ')}`).join('\n')),'_blank');
 });
 PREV=flat(db);
+/* تحديث النصوص الافتراضية القديمة إلى الجديدة (النصوص المعدّلة يدويًا لا تُمس) */
+[['سلام ونعمة يا {الاسم} ✝️\\nافتقدنا وجودك في الاجتماع، وحضورك مهم لينا ولك. مستنيينك الاجتماع الجاي، وإحنا كخدام بنحبك وبنصلي لأجلك.\\nجمعية مارمينا - كفر النجار ⛪','msg',DEF_MSG],['سلام ونعمة يا {الاسم} ✝️\nكنيستك بتفتقدك بمحبة الأبوة، ومكانك وسطنا محدش يملاه. حابين نطمن عليك، ولو فيه حاجة تعباك إحنا معاك وبنصلي علشانك.\n"أَنَا أَرْعَى غَنَمِي وَأُرْبِضُهَا" (حز 34: 15)\nخدام اجتماع ثانوي - كنيستك ⛪','msg',DEF_MSG],['سلام ونعمة يا {الاسم} ✝️\nكنيستك فرحانة بيك في عيد ميلادك 🎂 وبنصلي إن سنتك الجديدة تكون مليانة نعمة وسلام في حضن المسيح.\n"يُبَارِكُكَ الرَّبُّ وَيَحْرُسُكَ" (عد 6: 24)\nخدام اجتماع ثانوي - كنيستك ⛪','bmsg',DEF_BMSG],['سلام ونعمة ✝️\nمن كنيستكم، بمحبة واهتمام بأولادنا.\nتقرير شهر {الشهر} عن {الاسم}:\n• الحضور: {الحضور} من {الاجتماعات} اجتماعات ({النسبة})\n• التقييم العام: {التقييم} من 15\n"رَبِّ الْوَلَدَ فِي طَرِيقِهِ" (أم 22: 6)\nنشكر تعبكم ومشاركتكم، ونذكركم في صلواتنا.\nخدام اجتماع ثانوي - كنيستك ⛪','pmsg',PMSG_DEF]].forEach(([o,k,n])=>{if(db.settings[k]===o)k==='pmsg'?delete db.settings[k]:db.settings[k]=n});
 if(db.settings.msg==='سلام ونعمة يا {الاسم}.. افتقدناك في الاجتماع وكنا عاوزين نطمن عليك. ربنا يحفظك'){db.settings.msg=DEF_MSG}
 if(db.settings.bmsg==='كل سنة وانت طيب يا {الاسم} 🎂 ربنا يبارك في عمرك ويحفظك ويكمل فرحتك'){db.settings.bmsg=DEF_BMSG}
 
