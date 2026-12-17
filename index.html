@@ -107,8 +107,8 @@ th{background:var(--in);font-size:13px;white-space:nowrap}
   table.mob-stu tr{position:relative}
   table.mob-stu td:nth-child(1){position:absolute;top:10px;left:10px;width:auto;font-size:11px;color:var(--mu);background:var(--in);padding:1px 7px;border-radius:99px}
   table.mob-stu td:nth-child(2){padding-left:38px}
-  table.mob-stu td:nth-child(3),table.mob-stu td:nth-child(4),table.mob-stu td:nth-child(5){display:inline-block;width:auto;margin-left:10px;font-size:13px;color:var(--mu)}
-  table.mob-stu td:nth-child(6),table.mob-stu td:nth-child(7){display:flex;gap:6px;flex-wrap:wrap}
+  table.mob-stu td:nth-child(3),table.mob-stu td:nth-child(4),table.mob-stu td:nth-child(5),table.mob-stu td:nth-child(6){display:inline-block;width:auto;margin-left:10px;font-size:13px;color:var(--mu)}
+  table.mob-stu td:nth-child(7),table.mob-stu td:nth-child(8){display:flex;gap:6px;flex-wrap:wrap}
   table.mob-att td:nth-child(2) .tg,table.mob-ev td:nth-child(2) .tg{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:6px}
   table.mob-att td:nth-child(2) .tg button,table.mob-ev td:nth-child(2) .tg button{justify-content:center;padding:8px 4px}
   table.mob-ev tr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1870,7 +1870,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.33.0',APP_DATE='2026-12-17';
+const APP_VER='3.33.1',APP_DATE='2026-12-17';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -3542,6 +3542,16 @@ function autoAbsent(){
   }catch(e){console.warn('autoAbsent',e)}
 }
 /* ---------- تحسين الواجهة وطريقة العرض ومزامنة هدايا المواظبة ---------- */
+vStudents=function(){
+  const q=state.q.trim(),dg=dupGroups();
+  const list=fsorted().filter(s=>!q||(s.name+' '+(s.birth?fd(s.birth)+' '+s.birth:'')+' '+(can('contact')?s.phone+' '+s.address:'')).includes(q));
+  return (dg.length?'<div class="card noprint" style="background:var(--wab);border-color:var(--wa)"><div class="row sp"><span>⚠ يوجد <b>'+dg.length+'</b> مجموعة أسماء متشابهة محتملة (قد تكونوا توائم)</span><button class="btn sm pri" data-act="dupRev">مراجعة: دمج أو تجاهل</button></div></div>':'')
+    +'<div class="card"><div class="row sp"><input id="q" placeholder="🔍 بحث بالاسم أو الرقم أو العنوان أو الميلاد" value="'+esc(state.q)+'" style="flex:1;min-width:200px"><button class="btn pri" data-act="addStudent">+ إضافة شاب</button>'+(can('rep')?'<button class="btn" data-act="cardsAll">🪪 طباعة البطاقات</button>':'')+(can('contact')?'<button class="btn" data-act="vcfOpen">📇 جهات الاتصال (VCF)</button>':'')+'</div>'+grChips()+'</div>'
+    +'<div class="card"><div class="tw"><table><tr><th>م</th><th>الاسم</th><th>المرحلة</th><th>التليفون</th><th>العنوان</th><th>تاريخ الميلاد</th><th>تواصل</th><th></th></tr>'
+    +list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+av(s)+'<a href="#" data-act="profile" data-id="'+s.id+'"><b>'+esc(s.name)+'</b></a>'+bdBadge(s)+(s.notes?'<div class="muted">📝 '+esc(s.notes)+'</div>':'')+'</td><td>'+grBadge(s)+'</td><td>'+(can('contact')?esc(s.phone):'—')+'</td><td>'+(can('contact')?esc(s.address):'—')+'</td><td>'+(s.birth?'🎂 '+fd(s.birth):'')+'</td><td>'+contact(s)+'</td><td><button class="btn sm" data-act="editStudent" data-id="'+s.id+'">تعديل</button> <button class="btn sm dng" data-act="delStudent" data-id="'+s.id+'">حذف</button></td></tr>').join('')
+    +'</table></div>'+(list.length?'':'<div class="empty">لا توجد نتائج</div>')+'</div>';
+};
+
 const gfMWord=M=>GF_MN[+String(M).slice(5,7)-1]||'';
 function gfIsAttFor(x,M){
   if(!x||!M)return false;
