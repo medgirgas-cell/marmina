@@ -1870,7 +1870,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.32.3',APP_DATE='2026-12-17';
+const APP_VER='3.33.0',APP_DATE='2026-12-17';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -3541,7 +3541,175 @@ function autoAbsent(){
     if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))render();
   }catch(e){console.warn('autoAbsent',e)}
 }
-/* ---------- تحسين الواجهة وطريقة العرض ---------- */
+/* ---------- تحسين الواجهة وطريقة العرض ومزامنة هدايا المواظبة ---------- */
+const gfMWord=M=>GF_MN[+String(M).slice(5,7)-1]||'';
+function gfIsAttFor(x,M){
+  if(!x||!M)return false;
+  if(x.k==='att')return x.m===M||(!x.m&&(String(x.why||'').includes(M)||(gfMWord(M)&&String(x.why||'').includes(gfMWord(M)))||String(x.d||'').startsWith(gfNextM(M))));
+  if(x.k==='man'){const w=String(x.why||'');return w.includes('مواظبة')&&(w.includes(M)||(gfMWord(M)&&w.includes(gfMWord(M))))}
+  return false;
+}
+function gfDone2(k,m,sid){return Object.values(gfDb().log).find(x=>x.sid===sid&&(k==='att'?gfIsAttFor(x,m):(x.k===k&&x.m===m)))}
+
+gfGive=function(k,m,sids,gid,why){
+  if(!gfCanGive(k)){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return false}
+  const g=gfDb(),it=g.stock[gid];
+  if(!it){toast('اختر الهدية من المخزون أولًا');return false}
+  const todo=sids.filter(sid=>stu(sid)&&(k==='man'||!gfDone2(k,m,sid)));
+  if(!todo.length){toast('اختر اسمًا واحدًا على الأقل (من لم يستلم بعد)');return false}
+  if((+it.q||0)<todo.length){toast('المخزون غير كافٍ: المتاح '+(+it.q||0)+' من «'+it.n+'»');return false}
+  if(!confirm('تأكيد تسجيل تسليم «'+it.n+'» لـ '+todo.length+': '+todo.map(s=>(stu(s)||{}).name).join('، ')+'؟'))return false;
+  snapBefore('تسليم هدايا');
+  let cashTxt='';todo.forEach(sid=>{const id=(k==='bd'&&m)?'bd_'+m+'_'+sid:uid();g.log[id]={id,d:today(),sid,nm:stu(sid).name,k,m:m||'',gid,g:it.n,v:+it.pr||0,why:why||'',by:ME?ME.name:''};it.q=(+it.q||0)-1;if(k==='bd')cashTxt=cashBd(g.log[id])||cashTxt});
+  logEv('تسليم هدايا ('+(GF_K[k]||k)+'): '+todo.length);
+  const gone=(+it.q||0)<=0;if(gone){gfPrune();logEv('نفدت الهدية وحُذفت من المخزون: '+it.n)}
+  save();render();toast('تم تسجيل تسليم '+todo.length+' هدية ✓'+cashTxt+(gone?' — نفدت «'+it.n+'» وحُذفت من المخزون':(+it.q||0)<=(+it.low||0)?' — ⚠ المخزون منخفض':''));return true;
+};
+
+function gfMarkDelivered(M,sids,label){
+  if(!gfCanGive('att')){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return false}
+  const g=gfDb(),todo=sids.filter(sid=>stu(sid)&&!gfDone2('att',M,sid));
+  if(!todo.length){toast('الكل مسجّل «تم التسليم» بالفعل ✓');return false}
+  if(!confirm('تأكيد تسجيل «تم التسليم» لمواظبة '+gfMName(M)+' لـ '+todo.length+' شاب (بدون خصم من المخزون)؟'))return false;
+  snapBefore('تأكيد تسليم هدايا المواظبة');
+  todo.forEach(sid=>{const id=uid();g.log[id]={id,d:today(),sid,nm:stu(sid).name,k:'att',m:M,gid:'',g:label||'تم التسليم',v:0,why:'مواظبة '+gfMName(M)+' — تأكيد تسليم',by:ME?ME.name:''}});
+  logEv('تأكيد تسليم هدايا مواظبة '+gfMName(M)+': '+todo.length);
+  save();render();toast('تم تسجيل «تم التسليم» لـ '+todo.length+' ✓');return true;
+}
+
+gfViewM=function(M){
+  const R=gfRule(),el=gfEligAtt(M),W=gfWeeks(M),q=gfAttReq(M),why='مواظبة '+gfMName(M),fm=gfFirstMeet(M),td=today();
+  const pend=el.filter(r=>!gfDone2('att',M,r.s.id)),sess=sessions().filter(d=>d.startsWith(M)).length;
+  const elIds=new Set(el.map(r=>r.s.id));
+  const extra=sorted().filter(s=>!elIds.has(s.id)&&gfDone2('att',M,s.id));
+  const due=fm?(td>=fm?'<span class="badge g">حان موعد التسليم</span>':'<span class="badge y">يتبقى '+Math.max(0,Math.round((new Date(fm+'T12:00:00')-new Date(td+'T12:00:00'))/864e5))+' يوم</span>'):'';
+  const wk=can('cfg')?'<input type="number" min="1" max="6" data-gfwk="'+M+'" value="'+W+'" style="width:60px">':'<b>'+W+'</b>';
+  const attIn=can('cfg')?'<input type="number" min="1" max="100" data-gfset="gfAtt" value="'+R.att+'" style="width:70px">':'<b>'+R.att+'</b>';
+  const rows=el.sort((a,b)=>b.p-a.p||a.s.name.localeCompare(b.s.name,'ar')).map(r=>{
+    const done=gfDone2('att',M,r.s.id);
+    const qBtn=(!done&&gfCanGive('att'))?' <button class="btn sm pri" data-act="gfAttOne" data-sid="'+r.s.id+'" data-m="'+M+'">✓ تم التسليم</button>':'';
+    return '<div class="asr"><div style="flex:1;min-width:150px"><b>'+esc(r.s.name)+'</b> '+grBadge(r.s)+'<div class="muted" style="font-size:12px">حضر '+r.p+' من '+r.W+' أسبوع</div></div>'+gfChk(r.s.id,why,done,'att')+qBtn+'</div>';
+  }).join('');
+  const exRows=extra.map(s=>{const d=gfDone2('att',M,s.id);return '<div class="asr"><div style="flex:1;min-width:150px"><b>'+esc(s.name)+'</b> '+grBadge(s)+' <span class="badge">من السجل / إضافي</span></div><span class="badge g">🎁 '+esc(d.g)+' • '+fd(d.d)+'</span></div>'}).join('');
+  const quickAll=(pend.length&&gfCanGive('att'))?'<div class="row" style="margin-top:8px"><button class="btn sm pri" data-act="gfAttAll" data-m="'+M+'">✓ تم التسليم للكل ('+pend.length+')</button><button class="btn sm" data-act="gfAttMark" data-m="'+M+'">✓ تأكيد تم التسليم (بدون خصم مخزون)</button></div>':'';
+  return '<div class="card"><div class="row sp"><h3 style="margin:0">هدايا المواظبة — '+gfMName(M)+'</h3><span class="row"><label style="margin:0">الحد الأدنى للحضور</label>'+attIn+' %</span></div>'
+    +'<p class="muted" style="margin:6px 0 0">عدد أسابيع الشهر (أيام '+DAYS_AR[meetDay()]+'): '+wk+' • المطلوب حضوره: <b>'+q+'</b> أسبوع • اجتماعات مسجّلة: <b>'+sess+'</b> • المستحقون: <b>'+el.length+'</b> • لم يستلموا: <b>'+pend.length+'</b></p>'
+    +'<p style="margin:6px 0 0">🗓 تُسلَّم هدايا مواظبة '+gfMName(M)+' في <b>أول أسبوع من '+gfMName(gfNextM(M))+'</b>'+(fm?' (أول اجتماع: '+fd(fm)+')':'')+' '+due+'</p></div>'
+    +'<div class="card" data-gfbox>'+(el.length?rows:'<div class="empty">لا يوجد مستحقون بعد حسب عدد الأسابيع والحد الأدنى للحضور</div>')+exRows+gfGiveBar('att',M,why,null,pend.length>0)+quickAll+'</div>';
+};
+
+gfViewL=function(){
+  const g=gfDb(),f=state.glk||'',list=Object.values(g.log).filter(x=>!f||x.k===f).sort((a,b)=>String(b.d).localeCompare(String(a.d))||String(b.id).localeCompare(String(a.id))).slice(0,300);
+  const st=gfStock().filter(x=>(+x.q||0)>0);
+  const manCard=!can('cfg')?'<span class="muted">لأمين المرحلة فقط</span>':st.length?'<div data-gfbox><div class="fg"><div><label>الشاب</label><select id="gfMs">'+sorted().map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><div><label>الهدية</label><select class="gfG">'+st.map(x=>'<option value="'+x.id+'">'+esc(x.n)+' (متاح '+x.q+')</option>').join('')+'</select></div><div><label>النوع</label><select id="gfMk"><option value="man">يدوي (عام)</option><option value="att">مواظبة شهر</option><option value="pts">نقاط شهر</option></select></div><div id="gfMmW" style="display:none"><label>عن شهر</label><input type="month" id="gfMm" value="'+gfMonM()+'"></div><div><label>السبب / ملاحظة</label><input id="gfMw" placeholder="اختياري"></div></div><div style="margin-top:8px"><button class="btn pri" data-act="gfMan">🎁 تسجيل</button></div></div>':'<span class="muted">أضف هدايا للمخزون أولًا (أو استخدم «تأكيد تم التسليم» من صفحة مواظبة الشهر)</span>';
+  const tbl=list.length?'<div class="tw"><table><tr><th>التاريخ</th><th>النوع</th><th>الشاب</th><th>الهدية</th><th>القيمة</th><th>التفاصيل</th><th></th></tr>'+list.map(x=>'<tr><td>'+fd(x.d)+'</td><td><span class="badge">'+(GF_K[x.k]||x.k)+(x.m&&x.k==='att'?' • '+gfMName(x.m):'')+'</span></td><td>'+(x.k==='in'?'—':esc(x.nm))+'</td><td>'+esc(x.g)+(x.k==='in'?' (+'+(+x.n||0)+')':'')+'</td><td>'+(x.k==='in'?((+x.pr||0)?gfMoney((+x.n||0)*(+x.pr||0)):'—'):((+x.v||0)?gfMoney(x.v):'—'))+'</td><td class="muted">'+esc(x.why||'')+(x.by?' • '+esc(x.by):'')+'</td><td><button class="btn sm dng" data-act="gfUndo" data-id="'+x.id+'">تراجع</button></td></tr>').join('')+'</table></div>':'<div class="empty">لا توجد سجلات بعد</div>';
+  return '<div class="card"><h3 style="margin-top:0">تسجيل هدية يدوية</h3>'+manCard+'</div>'
+    +'<div class="card"><div class="row sp"><h3 style="margin:0">سجل الهدايا</h3>'+(can('cfg')?'<button class="btn sm dng" data-act="gfLogClearOpen">🗑 مسح السجل</button>':'')+'<select id="gfLK"><option value="">كل الأنواع</option>'+Object.keys(GF_K).map(k=>'<option value="'+k+'" '+(f===k?'selected':'')+'>'+GF_K[k]+'</option>').join('')+'</select></div>'+tbl+'</div>';
+};
+
+gfNData=function(S){
+  const D=gfYData(S),q=(state.gyq||'').trim(),M={};
+  const mn=m=>GF_MN[+String(m).slice(5,7)-1]||String(m);
+  const blank=(sid,name)=>({sid,name,att:[],bd:0,occ:[],oth:[],v:0,n:0,unp:0});
+  D.list.forEach(x=>{
+    const key=x.sid||('n:'+x.nm);
+    const r=M[key]=M[key]||blank(x.sid,x.nm||'');
+    r.n++;r.v+=+x.v||0;if(!(+x.v))r.unp++;
+    const w=String(x.why||'');
+    if(x.k==='att'||(x.k==='man'&&w.includes('مواظبة'))){
+      let ym=String(x.m||'');
+      if(!ym){const mi=GF_MN.findIndex(n=>w.includes(n));if(mi>=0){const y=(w.match(/20\d\d/)||[])[0]||String(x.d||'').slice(0,4);ym=y+'-'+String(mi+1).padStart(2,'0')}else ym=String(x.d||'').slice(0,7)}
+      r.att.push(ym);
+    }
+    else if(x.k==='bd')r.bd++;
+    else if(x.k==='occ')r.occ.push(w.replace(/\s*—\s*إضافي\s*$/,'')||'مناسبة');
+    else r.oth.push(x.k==='pts'?'نقاط'+(x.m?' ('+mn(x.m)+')':''):(w||GF_K[x.k]||x.k));
+  });
+  if(state.gyAll)sorted().forEach(s=>{if(!M[s.id])M[s.id]=blank(s.id,s.name)});
+  const rows=Object.values(M).map(r=>{const s=r.sid?stu(r.sid):null;if(s)r.name=s.name;r.grade=s?(s.grade||''):'';r.att.sort();return r})
+    .filter(r=>(!r.sid||gScope(r.sid))&&(!state.gr||r.grade===state.gr)&&(!q||r.name.includes(q)));
+  rows.sort(state.gys==='v'?(a,b)=>b.v-a.v||a.name.localeCompare(b.name,'ar'):(a,b)=>a.name.localeCompare(b.name,'ar'));
+  const T={att:0,bd:0,occ:0,oth:0,v:0,unp:0,stu:rows.filter(r=>r.n).length};
+  rows.forEach(r=>{T.att+=r.att.length;T.bd+=r.bd;T.occ+=r.occ.length;T.oth+=r.oth.length;T.v+=r.v;T.unp+=r.unp});
+  const attT=r=>r.att.length?r.att.length+' ('+r.att.map(mn).join('، ')+')':'—';
+  const bdT=r=>r.bd?(r.bd>1?'✓ ×'+r.bd:'✓'):'—';
+  const occT=r=>r.occ.length?r.occ.join('، '):'—';
+  const othT=r=>r.oth.length?r.oth.join('، '):'—';
+  return {rows,T,hasOth:T.oth>0,attT,bdT,occT,othT};
+};
+
+gfCard=function(){
+  if(!can('gift'))return '';
+  const low=gfLow(),P=gfPrevMonth(),hasS=sessions().some(d=>d.startsWith(P)),pend=hasS?gfEligAtt(P).filter(r=>!gfDone2('att',P,r.s.id)).length:0,fm=gfFirstMeet(P);
+  const bdP=(()=>{const td=today(),S=gfSYof(td);return gfBdRows(S).filter(r=>!r.l&&r.dt>=td&&Math.round((new Date(r.dt+'T12:00:00')-new Date(td+'T12:00:00'))/864e5)<=7)})();
+  if(!low.length&&!pend&&!bdP.length)return '';
+  const pendBtns=(pend&&gfCanGive('att'))?' <button class="btn sm pri" data-act="gfAttAll" data-m="'+P+'">✓ تم التسليم ('+pend+')</button>':'';
+  const goBtn=pend?'<button class="btn sm" data-act="gfGoAttM" data-m="'+P+'">🗓 مواظبة '+gfMName(P)+'</button>':'<button class="btn sm" data-act="gfGo">فتح</button>';
+  return '<div class="card"><div class="row sp"><b>🎁 الهدايا</b><span class="row">'+pendBtns+goBtn+'</span></div>'
+    +(pend?'<div style="margin-top:6px"><span class="badge y">'+pend+'</span> مستحق لهدية مواظبة '+gfMName(P)+' لم يستلم بعد'+(fm?' — موعد التسليم: أول اجتماع '+fd(fm)+(today()>fm?' (متأخر)':''):'')+'</div>':'')
+    +(bdP.length?'<div style="margin-top:6px"><span class="badge y">🎂 '+bdP.length+'</span> عيد ميلاد خلال أسبوع لم تُسلَّم هديته: '+bdP.map(r=>esc(r.s.name.split(' ')[0])+' ('+r.dd+'/'+r.mm+')').join('، ')+'</div>':'')
+    +(low.length?'<div style="margin-top:6px"><span class="badge r">⚠ مخزون منخفض</span> '+low.map(gfLowTxt).join('، ')+'</div>':'')+'</div>';
+};
+
+function gfAttModal(M){
+  const pend=gfEligAtt(M).filter(r=>!gfDone2('att',M,r.s.id)),st=gfStock().filter(x=>(+x.q||0)>0);
+  if(!pend.length){toast('الكل استلم بالفعل ✓');return}
+  const sel=st.length?'<div class="f" style="margin-top:8px"><label>اختر الهدية من المخزون</label><select id="gfQSel" style="width:100%">'+st.map(x=>'<option value="'+x.id+'">'+esc(x.n)+' (متاح '+x.q+(x.pr?' • '+gfMoney(x.pr):'')+')</option>').join('')+'</select></div>':'<div class="badge y" style="margin:8px 0">لا توجد هدايا متاحة في المخزون — يمكنك تأكيد التسليم بدون خصم مخزون</div>';
+  openM('<div class="row sp"><h2 style="margin:0">🎁 تسليم هدايا مواظبة '+gfMName(M)+'</h2><button class="btn sm" data-act="closeM">✕</button></div>'
+    +'<p class="muted">المستحقون الذين لم يستلموا بعد ('+pend.length+'): '+pend.map(r=>esc(r.s.name)).join('، ')+'</p>'
+    +sel
+    +'<div class="row" style="margin-top:10px">'+(st.length?'<button class="btn pri" data-act="gfAttAllGo" data-m="'+M+'">🎁 تسليم وخصم من المخزون</button>':'')+'<button class="btn" data-act="gfAttMark" data-m="'+M+'">✓ تأكيد تم التسليم (بدون خصم مخزون)</button><button class="btn" data-act="gfGoAttM" data-m="'+M+'">فتح صفحة المواظبة</button></div>');
+}
+
+Object.assign(ACT_PERM,{gfAttOne:'cfg',gfAttAll:'cfg',gfAttAllGo:'cfg',gfAttMark:'cfg',gfGoAttM:'gift'});
+GF_ACTS.delete('gfMan');GF_ACTS.delete('gfAddOpen');GF_ACTS.delete('gfUndo');
+document.addEventListener('change',e=>{
+  if(e.target.id==='gfMk'){const w=$('#gfMmW');if(w)w.style.display=(e.target.value==='att'||e.target.value==='pts')?'':'none'}
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const a=t.dataset.act;
+  if(!['gfGoAttM','gfAttOne','gfAttAll','gfAttAllGo','gfAttMark','gfMan','gfAddOpen','gfUndo'].includes(a))return;
+  if(secOn()&&!ME)return;
+  if(!can(ACT_PERM[a]||'gift')){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
+  const g=gfDb(),box=t.closest('[data-gfbox]');
+  if(a==='gfGoAttM'){closeM();state.tab='gift';state.gt='m';state.gmm=t.dataset.m||gfPrevMonth();render();window.scrollTo(0,0)}
+  else if(a==='gfAttOne'){
+    const M=t.dataset.m,sid=t.dataset.sid,sel=box&&box.querySelector('.gfG'),it=sel&&g.stock[sel.value];
+    if(it&&(+it.q||0)>=1)gfGive('att',M,[sid],sel.value,'مواظبة '+gfMName(M));
+    else gfMarkDelivered(M,[sid]);
+  }else if(a==='gfAttAll'){
+    const M=t.dataset.m,pend=gfEligAtt(M).filter(r=>!gfDone2('att',M,r.s.id)).map(r=>r.s.id);
+    if(!pend.length){toast('الكل استلم بالفعل ✓');return}
+    const sel=box&&box.querySelector('.gfG'),it=sel&&g.stock[sel.value];
+    if(box&&it&&(+it.q||0)>=pend.length)gfGive('att',M,pend,sel.value,'مواظبة '+gfMName(M));
+    else if(box)gfMarkDelivered(M,pend);
+    else gfAttModal(M);
+  }else if(a==='gfAttAllGo'){
+    const M=t.dataset.m,pend=gfEligAtt(M).filter(r=>!gfDone2('att',M,r.s.id)).map(r=>r.s.id),sel=$('#gfQSel');
+    if(sel&&sel.value&&gfGive('att',M,pend,sel.value,'مواظبة '+gfMName(M)))closeM();
+  }else if(a==='gfAttMark'){
+    const M=t.dataset.m,cks=box?[...box.querySelectorAll('.gfSel:checked')].map(x=>x.value):[];
+    const pend=gfEligAtt(M).filter(r=>!gfDone2('att',M,r.s.id)).map(r=>r.s.id);
+    if(gfMarkDelivered(M,cks.length?cks:pend))closeM();
+  }else if(a==='gfMan'&&box){
+    const sid=$('#gfMs').value,k=$('#gfMk')?$('#gfMk').value:'man',m=(k==='att'||k==='pts')&&$('#gfMm')?$('#gfMm').value:'';
+    const why=($('#gfMw').value||'').trim()||(k==='att'&&m?'مواظبة '+gfMName(m):k==='pts'&&m?'نقاط '+gfMName(m):'');
+    if((k==='att'||k==='pts')&&!m){toast('اختر الشهر');return}
+    gfGive(k,m,[sid],box.querySelector('.gfG').value,why);
+  }else if(a==='gfAddOpen'){
+    const k=t.dataset.k,m=t.dataset.m;if(!gfCanGive(k)){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
+    const st=gfStock().filter(x=>(+x.q||0)>0);if(!st.length){toast('لا توجد هدايا متاحة في المخزون');return}
+    GF_ADD={k,m,why:t.dataset.why};const avail=sorted().filter(s=>!gfDone2(k,m,s.id));
+    openM('<div class="row sp"><h2 style="margin:0">➕ إضافة آخرين للتسليم</h2><button class="btn sm" data-act="closeM">✕</button></div><p class="muted" style="margin:6px 0">اختر مخدومين إضافيين غير المحدَّدين. تُسجَّل الكمية والقيمة في المخزون والسجل والمصروفات، ويُكتب «إضافي» بجانب السبب.</p><div class="fg"><div><label>الهدية</label><select id="gfGX">'+st.map(x=>'<option value="'+x.id+'">'+esc(x.n)+' (متاح '+x.q+(x.pr?' • '+gfMoney(x.pr):'')+')</option>').join('')+'</select></div><div><label>بحث بالاسم</label><input id="gfAddQ" placeholder="اكتب جزءًا من الاسم"></div></div><div id="gfAddList" style="max-height:44vh;overflow:auto;margin:8px 0">'+(avail.length?avail.map(s=>'<label class="asr" data-n="'+esc(s.name)+'" style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" class="gfSelX" value="'+s.id+'"> '+esc(s.name)+' '+grBadge(s)+'</label>').join(''):'<div class="empty">الكل استلم بالفعل</div>')+'</div><div class="row"><button class="btn pri" data-act="gfAddGo">🎁 تسليم للمحدّدين</button><button class="btn" data-act="closeM">إلغاء</button></div>');
+  }else if(a==='gfUndo'){
+    const id=t.dataset.id,x=g.log[id];if(!x||!confirm(x.k==='in'?'التراجع عن هذا التوريد (خصم الكمية من المخزون)؟':'التراجع عن تسليم «'+x.g+'» إلى '+x.nm+'؟'))return;
+    snapBefore('تراجع عن سجل هدية');if(x.k==='in')cashGiftUndo(x.id);else if(x.cf==='d')cashBdUndo(x.id);
+    if(x.gid){let it=g.stock[x.gid];if(!it&&x.k!=='in')it=g.stock[x.gid]={id:x.gid,n:x.g,q:0,low:3,pr:+x.v||+x.pr||0};if(it)it.q=x.k==='in'?Math.max(0,(+it.q||0)-(+x.n||0)):(+it.q||0)+1}
+    delete g.log[id];save();render();toast('تم التراجع ✓');
+  }
+});
+
 const _origBdCard=bdCard;
 let _skipBd=false;
 bdCard=function(){return _skipBd?'':_origBdCard()};
@@ -3561,7 +3729,7 @@ vHome=function(){
   _skipBd=true;
   let rest='';
   try{rest=vHome0()}finally{_skipBd=false}
-  return netHtml()+(cards.length?`<div class="alerts-grid">${cards.join('')}</div>`:'')+rest;
+  return netHtml()+(cards.length?'<div class="alerts-grid">'+cards.join('')+'</div>':'')+rest;
 };
 const TAB_LBL={home:'🏠 الشاشة الرئيسية',att:'✅ الحضور',fu:'📞 الافتقاد',students:'👥 الشباب',eval:'⭐ التقييم',plan:'📅 الخطة',msg:'📣 رسائل جماعية',gift:'🎁 الهدايا',cash:'💰 الصندوق',rep:'📊 التقارير',set:'⚙️ الإعدادات'};
 function mbTxt(op){const h=$('#topNavHint');if(h)h.textContent=op?'✕ إغلاق':'الأقسام ▾'}
