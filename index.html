@@ -16,7 +16,6 @@
 <script src="qrcode.js" defer></script>
 <script src="jsQR.js" defer></script>
 <style>.idc{position:relative}</style>
-<style>@media(max-width:899px){.acct{bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}}</style>
 <style>
 :root{--bg:#f1f4f9;--card:#ffffff;--tx:#182132;--mu:#636d82;--bd:#dfe5f0;--pr:#1a3668;--pr2:#2b549a;--ok:#15803d;--okb:#dcfce7;--no:#c62828;--nob:#fee2e2;--wa:#d97706;--wab:#fef3c7;--in:#eef2f9;--sh:0 4px 18px rgba(18,32,64,.06)}
 [data-theme=dark]{--bg:#0f141e;--card:#171f2e;--tx:#e8edf7;--mu:#94a1ba;--bd:#283349;--pr:#4c7ed9;--pr2:#6c98ea;--ok:#4ade80;--okb:#133524;--no:#f87171;--nob:#3b1c20;--wa:#fbbf24;--wab:#382b12;--in:#1f293d;--sh:0 6px 20px rgba(0,0,0,.28)}
@@ -26,7 +25,7 @@ header{background:linear-gradient(135deg,#172f5c,#274d8e 58%,#3c6cc0);color:#fff
 [data-theme=dark] header{background:linear-gradient(135deg,#141b29,#1d283d);border-bottom:1px solid var(--bd)}
 header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.2px}
 header .sub{font-size:12px;opacity:.88}
-header .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.24);color:#fff;backdrop-filter:blur(6px)}
+header .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.24);color:#fff}
 header .btn:hover{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.45)}
 @media(min-width:900px){
   body{display:grid;grid-template-columns:238px 1fr;grid-template-rows:auto 1fr;min-height:100vh}
@@ -41,7 +40,7 @@ nav button:hover{background:var(--in);color:var(--tx)}
 nav button.on{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(31,56,100,.24)}
 nav button.on .badge{background:rgba(255,255,255,.22);color:#fff}
 nav button .badge{margin-inline-start:auto}
-#moreBtn,#navBg{display:none}
+#topNavBar{display:none}
 nav button[data-tab="home"]::before{content:"🏠"}
 nav button[data-tab="att"]::before{content:"✅"}
 nav button[data-tab="fu"]::before{content:"📞"}
@@ -49,25 +48,23 @@ nav button[data-tab="students"]::before{content:"👥"}
 nav button[data-tab="eval"]::before{content:"⭐"}
 nav button[data-tab="rep"]::before{content:"📊"}
 nav button[data-tab="set"]::before{content:"⚙️"}
-#moreBtn::before{content:"☰"}
 @media(max-width:899px){
   header{padding:10px 12px}
   header h1{font-size:16px}
-  main#main{padding:12px 10px 84px}
-  nav#nav{position:fixed;bottom:0;left:0;right:0;z-index:16;background:var(--card);border-top:1px solid var(--bd);box-shadow:0 -4px 18px rgba(15,25,50,.1);padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
-  nav#nav:not(.open) .nav-grp,nav#nav:not(.open) .nav-sec{display:none}
-  nav#nav:not(.open) button{flex-direction:column;justify-content:center;gap:2px;padding:6px 2px;font-size:11px;border-radius:10px;position:relative;text-align:center}
-  nav#nav:not(.open) button::before{font-size:18px;line-height:1.1}
-  nav#nav:not(.open) button .badge{position:absolute;top:2px;left:6px;font-size:10px;padding:1px 5px;margin:0}
-  #moreBtn{display:flex}
-  #navBg.on{display:block;position:fixed;inset:0;background:rgba(10,16,30,.48);backdrop-filter:blur(2px);z-index:15}
-  nav#nav.open{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:14px 12px calc(16px + env(safe-area-inset-bottom,0px));max-height:82vh;overflow-y:auto;border-radius:18px 18px 0 0;z-index:17}
+  main#main{display:block;padding:12px 10px 24px;position:relative;z-index:1}
+  #topNavBar{display:flex;gap:6px;align-items:center;width:100%}
+  #topNavBtn{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--in);color:var(--tx);padding:10px 12px;border-radius:10px;font-weight:700;border:1px solid var(--bd);width:100%}
+  #topNavBtn .tn-l{display:flex;align-items:center;gap:6px}
+  #topNavBtn .tn-r{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--pr2);font-weight:700}
+  #topHomeQuick{width:auto;flex:none;background:var(--pr);color:#fff;padding:10px 12px;border-radius:10px;font-weight:700;font-size:13px}
+  nav#nav{position:sticky;top:0;z-index:18;background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:1px solid var(--bd);box-shadow:0 3px 12px rgba(15,25,50,.08);padding:8px 10px;display:block}
+  nav#nav:not(.open) .nav-grp,nav#nav:not(.open) button[data-tab]{display:none}
+  nav#nav.open{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px 10px 14px;max-height:82vh;overflow-y:auto;box-shadow:0 12px 28px rgba(0,0,0,.22)}
+  nav#nav.open #topNavBar{grid-column:1/-1;margin-bottom:4px}
   nav#nav.open .nav-grp{grid-column:1/-1;display:block;padding:6px 4px 2px;border-top:1px dashed var(--bd)}
-  nav#nav.open .nav-grp:first-child{border-top:0;padding-top:0}
-  nav#nav.open button{background:var(--in);color:var(--tx);padding:10px 12px}
-  nav#nav.open button.on{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff}
-  nav#nav.open #moreBtn{grid-column:1/-1;justify-content:center;background:transparent;border:1px solid var(--bd);color:var(--mu);margin-top:4px}
-  #toast,#updBar,#undoBar{bottom:74px!important}
+  nav#nav.open .nav-grp:first-of-type{border-top:0;padding-top:0}
+  nav#nav.open button[data-tab]{background:var(--in);color:var(--tx);padding:10px 12px}
+  nav#nav.open button[data-tab].on{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff}
 }
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:var(--sh)}
 .card h2{margin:0 0 10px;font-size:16px;font-weight:700}
@@ -155,9 +152,9 @@ th{background:var(--in);font-size:13px;white-space:nowrap}
 .rk{display:flex;align-items:center;gap:8px}.rk .n{width:24px;height:24px;border-radius:50%;background:var(--in);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;flex:none}.rk .hb{flex:1}
 input[type=radio],input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--pr2)}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--pgbg,none) center/var(--pgsz,cover) no-repeat;opacity:var(--pgop,.22);pointer-events:none}
-body.hasbg .card,body.hasbg .stat{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.hasbg .card,body.hasbg .stat{background:color-mix(in srgb,var(--card) 88%,transparent)}
 @media(min-aspect-ratio:1/1){body::before{background-size:auto 100%}}
-body.hasbg nav#nav{background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+@media(min-width:900px){body.hasbg nav#nav{background:color-mix(in srgb,var(--card) 92%,transparent)}}
 .av{width:38px;height:38px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-left:8px;background:var(--in);display:inline-flex;align-items:center;justify-content:center;font-weight:bold;color:var(--pr2);flex:none}
 #lock{display:none;position:fixed;inset:0;z-index:9999;background:var(--bg);align-items:center;justify-content:center;padding:16px;overflow:auto}
 #lock.on{display:flex}
@@ -165,7 +162,7 @@ body.hasbg nav#nav{background:color-mix(in srgb,var(--card) 92%,transparent);bac
 .lkbox .f{text-align:right}.lkbox input{width:100%}
 .lkic{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid var(--pr2);margin-bottom:8px}
 .lgerr{color:var(--no);min-height:22px;font-size:13px;margin:6px 0}
-body.locked header,body.locked nav,body.locked main,body.locked #navBg{display:none}
+body.locked header,body.locked nav,body.locked main{display:none}
 #prt{display:none;position:fixed;inset:0;z-index:9500;background:#d9dfe8;overflow:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #prt.on{display:block}
 #prt .tb{position:sticky;top:0;z-index:2;background:var(--card);color:var(--tx);padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--bd)}
@@ -229,7 +226,7 @@ body.locked header,body.locked nav,body.locked main,body.locked #navBg{display:n
 #whoami .av{margin:0 0 0 6px}
 @media print{
   body{display:block!important;background:#fff;color:#000}
-  header,nav,#navBg,.noprint,.btn,#lock,#updBar,#undoBar,.netc,.nrow{display:none!important}
+  header,nav,.noprint,.btn,#lock,#updBar,#undoBar,.netc,.nrow{display:none!important}
   body::before{display:none!important}
   .card{border:0;padding:0;box-shadow:none}
   body.printing>*:not(#prt){display:none!important}
@@ -249,6 +246,13 @@ body.locked header,body.locked nav,body.locked main,body.locked #navBg{display:n
   <button class="btn sm" data-act="theme" id="themeBtn">🌙 داكن</button>
 </header>
 <nav id="nav">
+  <div id="topNavBar">
+    <button type="button" id="topNavBtn">
+      <span class="tn-l" id="topNavTxt">🏠 الشاشة الرئيسية</span>
+      <span class="tn-r"><span id="topNavBd"></span><span id="topNavHint">بقية الأقسام ▾</span></span>
+    </button>
+    <button type="button" id="topHomeQuick" style="display:none">🏠 الرئيسية</button>
+  </div>
   <div class="nav-grp">المتابعة اليومية</div>
   <button data-tab="home">الرئيسية</button>
   <button data-tab="att">الحضور</button>
@@ -263,9 +267,7 @@ body.locked header,body.locked nav,body.locked main,body.locked #navBg{display:n
   <div class="nav-grp">الإدارة</div>
   <button class="nav-sec" data-tab="rep">التقارير</button>
   <button class="nav-sec" data-tab="set">الإعدادات</button>
-  <button type="button" id="moreBtn">المزيد</button>
 </nav>
-<div id="navBg"></div>
 <main id="main"></main>
 <div id="modal"><div class="box" id="mbox"></div></div>
 <div id="toast"></div>
@@ -1868,7 +1870,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.32.0',APP_DATE='2026-12-17';
+const APP_VER='3.32.2',APP_DATE='2026-12-17';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -3544,36 +3546,43 @@ vHome=function(){
   const alerts=[myFuBanner(),absCard(),rmCard(),riskCard(),planCard(),gfCard(),cashCard(),bkBanner(),weekCard()].filter(Boolean);
   return netHtml()+(alerts.length?`<div class="alerts-grid">${alerts.join('')}</div>`:'')+vHome0();
 };
-function mbTxt(op){const m=$('#moreBtn');if(m)m.textContent=op?'✕ إغلاق':'المزيد'}
-function closeMoreNav(){const n=$('#nav'),b=$('#navBg');if(n)n.classList.remove('open');if(b)b.classList.remove('on');mbTxt(false)}
+const TAB_LBL={home:'🏠 الشاشة الرئيسية',att:'✅ الحضور',fu:'📞 الافتقاد',students:'👥 الشباب',eval:'⭐ التقييم',plan:'📅 الخطة',msg:'📣 رسائل جماعية',gift:'🎁 الهدايا',cash:'💰 الصندوق',rep:'📊 التقارير',set:'⚙️ الإعدادات'};
+function mbTxt(op){const h=$('#topNavHint');if(h)h.textContent=op?'✕ إغلاق':'بقية الأقسام ▾'}
+function closeMoreNav(){const n=$('#nav');if(n)n.classList.remove('open');mbTxt(false)}
 function uiEnhance(){
-  const mb=$('#moreBtn'),main=$('#main');
-  if(mb)mb.classList.toggle('on',['eval','plan','msg','gift','cash','rep','set'].includes(state.tab));
+  const main=$('#main'),tt=$('#topNavTxt'),hq=$('#topHomeQuick'),bd=$('#topNavBd');
+  if(tt)tt.textContent=TAB_LBL[state.tab]||'🏠 الشاشة الرئيسية';
+  if(hq)hq.style.display=state.tab==='home'?'none':'inline-flex';
+  if(bd){
+    const fb=$('#nav button[data-tab="fu"] .badge'),hb=$('#nav button[data-tab="home"] .badge');
+    bd.innerHTML=(fb?fb.outerHTML:'')+(hb?' '+hb.outerHTML:'');
+  }
   closeMoreNav();
   if(!main)return;
-  if(state.tab==='home'){
-    const al=main.querySelector('.alerts-grid'),kpi=main.querySelector(':scope > .grid');
-    if(al&&kpi)main.insertBefore(al,kpi.nextSibling);
-  }else if(state.tab==='students'){
-    const tb=main.querySelector('table');if(tb)tb.classList.add('mob-cards','mob-stu');
-  }else if(state.tab==='att'){
-    const tb=main.querySelector('table');if(tb)tb.classList.add('mob-cards','mob-att');
-  }else if(state.tab==='eval'){
-    const tb=main.querySelector('table');
-    if(tb){
-      tb.classList.add('mob-cards','mob-ev');
-      tb.querySelectorAll('tr').forEach((tr,i)=>{if(i===0)return;const c=tr.children;if(c[2])c[2].dataset.lbl='حفظ الترانيم';if(c[3])c[3].dataset.lbl='الألحان';if(c[4])c[4].dataset.lbl='الاستجابة';if(c[5])c[5].dataset.lbl='المجموع'});
+  try{
+    if(state.tab==='home'){
+      const al=main.querySelector('.alerts-grid'),kpi=main.querySelector(':scope > .grid');
+      if(al&&kpi)main.insertBefore(al,kpi.nextSibling);
+    }else if(state.tab==='students'){
+      const tb=main.querySelector('table');if(tb)tb.classList.add('mob-cards','mob-stu');
+    }else if(state.tab==='att'){
+      const tb=main.querySelector('table');if(tb)tb.classList.add('mob-cards','mob-att');
+    }else if(state.tab==='eval'){
+      const tb=main.querySelector('table');
+      if(tb){
+        tb.classList.add('mob-cards','mob-ev');
+        tb.querySelectorAll('tr').forEach((tr,i)=>{if(i===0)return;const c=tr.children;if(c[2])c[2].dataset.lbl='حفظ الترانيم';if(c[3])c[3].dataset.lbl='الألحان';if(c[4])c[4].dataset.lbl='الاستجابة';if(c[5])c[5].dataset.lbl='المجموع'});
+      }
     }
-  }
+  }catch(e){}
 }
 const _uiRender=render;
 render=function(){_uiRender();uiEnhance()};
 document.addEventListener('click',e=>{
-  if(e.target.closest('#moreBtn')){e.stopImmediatePropagation();const n=$('#nav'),b=$('#navBg');if(!n)return;const op=n.classList.toggle('open');if(b)b.classList.toggle('on',op);mbTxt(op);return}
-  if(e.target.id==='navBg'){closeMoreNav();return}
-  if(e.target.closest('#nav [data-tab]'))closeMoreNav();
+  if(e.target.closest('#topNavBtn')){e.stopImmediatePropagation();const n=$('#nav');if(!n)return;mbTxt(n.classList.toggle('open'));return}
+  if(e.target.closest('#topHomeQuick')){e.stopImmediatePropagation();state.tab='home';render();return}
+  if(e.target.closest('#nav [data-tab]')||!e.target.closest('#nav'))closeMoreNav();
 },true);
-
 applyBG();
 lkBoot();authInit();syncAuto();applyTheme();render();syncInit();
 setTimeout(autoAbsent,1500);setInterval(autoAbsent,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoAbsent()});
