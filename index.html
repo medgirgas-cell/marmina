@@ -1870,7 +1870,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.33.1',APP_DATE='2026-12-17';
+const APP_VER='3.33.2',APP_DATE='2026-12-17';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -3541,14 +3541,69 @@ function autoAbsent(){
     if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))render();
   }catch(e){console.warn('autoAbsent',e)}
 }
-/* ---------- تحسين الواجهة وطريقة العرض ومزامنة هدايا المواظبة ---------- */
+/* ---------- تحسين الواجهة وطريقة العرض ومزامنة هدايا المواظبة وألوان المراحل ---------- */
+const GR_PAL=[['#2563eb','#60a5fa'],['#7c3aed','#a78bfa'],['#0d9488','#2dd4bf'],['#d97706','#fbbf24'],['#db2777','#f472b6'],['#4f46e5','#818cf8']];
+function normGr(s){return String(s||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ث/g,'ت').replace(/\s+/g,' ').trim()}
+function grIdx(g){
+  const ng=normGr(g);let i=GR.findIndex(x=>normGr(x)===ng);if(i>=0)return i;
+  if(ng.includes('اول'))return 0;if(ng.includes('تان'))return 1;if(ng.includes('تالت'))return 2;if(ng.includes('رابع'))return 3;if(ng.includes('خامس'))return 4;
+  return -1;
+}
+function gcOf(g,forText){
+  if(!g)return '#6b7385';
+  const c=(db.settings.gradeColors||{})[g],dk=db.settings.theme==='dark';
+  if(c)return c;
+  const i=grIdx(g),p=GR_PAL[(i>=0?i:Math.abs([...String(g)].reduce((a,ch)=>a+ch.charCodeAt(0),0)))%GR_PAL.length];
+  return (dk&&forText)?p[1]:p[0];
+}
+function syncGradeColors(){
+  GR.forEach(g=>{GC[g]=gcOf(g,true)});
+  (db.students||[]).forEach(s=>{if(s.grade)GC[s.grade]=gcOf(s.grade,true)});
+}
+function grBadge2(s){
+  if(!s||!s.grade)return '';
+  const c=gcOf(s.grade,false),ct=gcOf(s.grade,true);
+  return '<span class="badge grb" style="background:color-mix(in srgb,'+c+' 16%,transparent);color:'+ct+';border:1px solid color-mix(in srgb,'+ct+' 34%,transparent)">'+esc(s.grade)+'</span>';
+}
+grChips=function(){
+  return '<div class="row noprint" style="margin-top:10px"><span class="muted">المرحلة:</span>'+[''].concat(GR).map(g=>{
+    const on=state.gr===g,cnt=g?sorted().filter(s=>s.grade===g).length:sorted().length;
+    if(!g)return '<button class="btn sm '+(on?'pri':'')+'" data-act="gr" data-v="">الكل ('+cnt+')</button>';
+    const c=gcOf(g,false),ct=gcOf(g,true);
+    const st=on?'background:'+c+';border-color:'+c+';color:#fff;font-weight:700':'border-color:color-mix(in srgb,'+ct+' 45%,var(--bd))';
+    const dot='<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+(on?'#fff':ct)+'"></i> ';
+    return '<button class="btn sm" style="'+st+'" data-act="gr" data-v="'+esc(g)+'">'+dot+esc(g)+' ('+cnt+')</button>';
+  }).join('')+'</div>';
+};
+const _origFlat=flat;
+flat=function(d){const m=_origFlat(d);if(d&&d.settings&&d.settings.gradeColors!=null)m['x:gradeColors']=JSON.stringify(d.settings.gradeColors);return m};
+const _origVSetAdmin=vSetAdmin;
+vSetAdmin=function(){
+  const h=_origVSetAdmin();
+  const clr='<div class="f" style="margin-top:8px"><label>🎨 ألوان المراحل</label><div class="row">'+GR.map(g=>'<label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--tx);background:var(--in);padding:4px 10px;border-radius:10px"><input type="color" data-grc="'+esc(g)+'" value="'+gcOf(g,false)+'" style="width:28px;height:28px;padding:1px;border-radius:6px;cursor:pointer"> '+esc(g)+'</label>').join('')+'<button type="button" class="btn sm" data-act="grcReset">↩ ألوان افتراضية</button></div></div>';
+  return h.replace('<button class="btn pri" data-act="saveSet">',clr+'<button class="btn pri" data-act="saveSet">');
+};
+ACT_PERM.grcReset='cfg';
+document.addEventListener('change',e=>{
+  if(e.target.dataset&&e.target.dataset.grc&&can('cfg')){
+    db.settings.gradeColors=db.settings.gradeColors||{};
+    db.settings.gradeColors[e.target.dataset.grc]=e.target.value;
+    syncGradeColors();save();render();
+  }
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act="grcReset"]');if(!t)return;
+  if(secOn()&&!ME)return;if(!can('cfg'))return;
+  delete db.settings.gradeColors;syncGradeColors();save();render();toast('تمت استعادة الألوان الافتراضية ✓');
+});
+
 vStudents=function(){
   const q=state.q.trim(),dg=dupGroups();
   const list=fsorted().filter(s=>!q||(s.name+' '+(s.birth?fd(s.birth)+' '+s.birth:'')+' '+(can('contact')?s.phone+' '+s.address:'')).includes(q));
   return (dg.length?'<div class="card noprint" style="background:var(--wab);border-color:var(--wa)"><div class="row sp"><span>⚠ يوجد <b>'+dg.length+'</b> مجموعة أسماء متشابهة محتملة (قد تكونوا توائم)</span><button class="btn sm pri" data-act="dupRev">مراجعة: دمج أو تجاهل</button></div></div>':'')
     +'<div class="card"><div class="row sp"><input id="q" placeholder="🔍 بحث بالاسم أو الرقم أو العنوان أو الميلاد" value="'+esc(state.q)+'" style="flex:1;min-width:200px"><button class="btn pri" data-act="addStudent">+ إضافة شاب</button>'+(can('rep')?'<button class="btn" data-act="cardsAll">🪪 طباعة البطاقات</button>':'')+(can('contact')?'<button class="btn" data-act="vcfOpen">📇 جهات الاتصال (VCF)</button>':'')+'</div>'+grChips()+'</div>'
     +'<div class="card"><div class="tw"><table><tr><th>م</th><th>الاسم</th><th>المرحلة</th><th>التليفون</th><th>العنوان</th><th>تاريخ الميلاد</th><th>تواصل</th><th></th></tr>'
-    +list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+av(s)+'<a href="#" data-act="profile" data-id="'+s.id+'"><b>'+esc(s.name)+'</b></a>'+bdBadge(s)+(s.notes?'<div class="muted">📝 '+esc(s.notes)+'</div>':'')+'</td><td>'+grBadge(s)+'</td><td>'+(can('contact')?esc(s.phone):'—')+'</td><td>'+(can('contact')?esc(s.address):'—')+'</td><td>'+(s.birth?'🎂 '+fd(s.birth):'')+'</td><td>'+contact(s)+'</td><td><button class="btn sm" data-act="editStudent" data-id="'+s.id+'">تعديل</button> <button class="btn sm dng" data-act="delStudent" data-id="'+s.id+'">حذف</button></td></tr>').join('')
+    +list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+av(s)+'<a href="#" data-act="profile" data-id="'+s.id+'"><b>'+esc(s.name)+'</b></a>'+bdBadge(s)+(s.notes?'<div class="muted">📝 '+esc(s.notes)+'</div>':'')+'</td><td>'+grBadge2(s)+'</td><td>'+(can('contact')?esc(s.phone):'—')+'</td><td>'+(can('contact')?esc(s.address):'—')+'</td><td>'+(s.birth?'🎂 '+fd(s.birth):'')+'</td><td>'+contact(s)+'</td><td><button class="btn sm" data-act="editStudent" data-id="'+s.id+'">تعديل</button> <button class="btn sm dng" data-act="delStudent" data-id="'+s.id+'">حذف</button></td></tr>').join('')
     +'</table></div>'+(list.length?'':'<div class="empty">لا توجد نتائج</div>')+'</div>';
 };
 
@@ -3598,9 +3653,9 @@ gfViewM=function(M){
   const rows=el.sort((a,b)=>b.p-a.p||a.s.name.localeCompare(b.s.name,'ar')).map(r=>{
     const done=gfDone2('att',M,r.s.id);
     const qBtn=(!done&&gfCanGive('att'))?' <button class="btn sm pri" data-act="gfAttOne" data-sid="'+r.s.id+'" data-m="'+M+'">✓ تم التسليم</button>':'';
-    return '<div class="asr"><div style="flex:1;min-width:150px"><b>'+esc(r.s.name)+'</b> '+grBadge(r.s)+'<div class="muted" style="font-size:12px">حضر '+r.p+' من '+r.W+' أسبوع</div></div>'+gfChk(r.s.id,why,done,'att')+qBtn+'</div>';
+    return '<div class="asr"><div style="flex:1;min-width:150px"><b>'+esc(r.s.name)+'</b> '+grBadge2(r.s)+'<div class="muted" style="font-size:12px">حضر '+r.p+' من '+r.W+' أسبوع</div></div>'+gfChk(r.s.id,why,done,'att')+qBtn+'</div>';
   }).join('');
-  const exRows=extra.map(s=>{const d=gfDone2('att',M,s.id);return '<div class="asr"><div style="flex:1;min-width:150px"><b>'+esc(s.name)+'</b> '+grBadge(s)+' <span class="badge">من السجل / إضافي</span></div><span class="badge g">🎁 '+esc(d.g)+' • '+fd(d.d)+'</span></div>'}).join('');
+  const exRows=extra.map(s=>{const d=gfDone2('att',M,s.id);return '<div class="asr"><div style="flex:1;min-width:150px"><b>'+esc(s.name)+'</b> '+grBadge2(s)+' <span class="badge">من السجل / إضافي</span></div><span class="badge g">🎁 '+esc(d.g)+' • '+fd(d.d)+'</span></div>'}).join('');
   const quickAll=(pend.length&&gfCanGive('att'))?'<div class="row" style="margin-top:8px"><button class="btn sm pri" data-act="gfAttAll" data-m="'+M+'">✓ تم التسليم للكل ('+pend.length+')</button><button class="btn sm" data-act="gfAttMark" data-m="'+M+'">✓ تأكيد تم التسليم (بدون خصم مخزون)</button></div>':'';
   return '<div class="card"><div class="row sp"><h3 style="margin:0">هدايا المواظبة — '+gfMName(M)+'</h3><span class="row"><label style="margin:0">الحد الأدنى للحضور</label>'+attIn+' %</span></div>'
     +'<p class="muted" style="margin:6px 0 0">عدد أسابيع الشهر (أيام '+DAYS_AR[meetDay()]+'): '+wk+' • المطلوب حضوره: <b>'+q+'</b> أسبوع • اجتماعات مسجّلة: <b>'+sess+'</b> • المستحقون: <b>'+el.length+'</b> • لم يستلموا: <b>'+pend.length+'</b></p>'
@@ -3711,7 +3766,7 @@ document.addEventListener('click',e=>{
     const k=t.dataset.k,m=t.dataset.m;if(!gfCanGive(k)){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
     const st=gfStock().filter(x=>(+x.q||0)>0);if(!st.length){toast('لا توجد هدايا متاحة في المخزون');return}
     GF_ADD={k,m,why:t.dataset.why};const avail=sorted().filter(s=>!gfDone2(k,m,s.id));
-    openM('<div class="row sp"><h2 style="margin:0">➕ إضافة آخرين للتسليم</h2><button class="btn sm" data-act="closeM">✕</button></div><p class="muted" style="margin:6px 0">اختر مخدومين إضافيين غير المحدَّدين. تُسجَّل الكمية والقيمة في المخزون والسجل والمصروفات، ويُكتب «إضافي» بجانب السبب.</p><div class="fg"><div><label>الهدية</label><select id="gfGX">'+st.map(x=>'<option value="'+x.id+'">'+esc(x.n)+' (متاح '+x.q+(x.pr?' • '+gfMoney(x.pr):'')+')</option>').join('')+'</select></div><div><label>بحث بالاسم</label><input id="gfAddQ" placeholder="اكتب جزءًا من الاسم"></div></div><div id="gfAddList" style="max-height:44vh;overflow:auto;margin:8px 0">'+(avail.length?avail.map(s=>'<label class="asr" data-n="'+esc(s.name)+'" style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" class="gfSelX" value="'+s.id+'"> '+esc(s.name)+' '+grBadge(s)+'</label>').join(''):'<div class="empty">الكل استلم بالفعل</div>')+'</div><div class="row"><button class="btn pri" data-act="gfAddGo">🎁 تسليم للمحدّدين</button><button class="btn" data-act="closeM">إلغاء</button></div>');
+    openM('<div class="row sp"><h2 style="margin:0">➕ إضافة آخرين للتسليم</h2><button class="btn sm" data-act="closeM">✕</button></div><p class="muted" style="margin:6px 0">اختر مخدومين إضافيين غير المحدَّدين. تُسجَّل الكمية والقيمة في المخزون والسجل والمصروفات، ويُكتب «إضافي» بجانب السبب.</p><div class="fg"><div><label>الهدية</label><select id="gfGX">'+st.map(x=>'<option value="'+x.id+'">'+esc(x.n)+' (متاح '+x.q+(x.pr?' • '+gfMoney(x.pr):'')+')</option>').join('')+'</select></div><div><label>بحث بالاسم</label><input id="gfAddQ" placeholder="اكتب جزءًا من الاسم"></div></div><div id="gfAddList" style="max-height:44vh;overflow:auto;margin:8px 0">'+(avail.length?avail.map(s=>'<label class="asr" data-n="'+esc(s.name)+'" style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" class="gfSelX" value="'+s.id+'"> '+esc(s.name)+' '+grBadge2(s)+'</label>').join(''):'<div class="empty">الكل استلم بالفعل</div>')+'</div><div class="row"><button class="btn pri" data-act="gfAddGo">🎁 تسليم للمحدّدين</button><button class="btn" data-act="closeM">إلغاء</button></div>');
   }else if(a==='gfUndo'){
     const id=t.dataset.id,x=g.log[id];if(!x||!confirm(x.k==='in'?'التراجع عن هذا التوريد (خصم الكمية من المخزون)؟':'التراجع عن تسليم «'+x.g+'» إلى '+x.nm+'؟'))return;
     snapBefore('تراجع عن سجل هدية');if(x.k==='in')cashGiftUndo(x.id);else if(x.cf==='d')cashBdUndo(x.id);
@@ -3757,19 +3812,23 @@ function uiEnhance(){
   try{
     if(state.tab==='students'){
       const tb=main.querySelector('table');if(tb)tb.classList.add('mob-cards','mob-stu');
-    }else if(state.tab==='att'){
-      const tb=main.querySelector('table');if(tb)tb.classList.add('mob-cards','mob-att');
-    }else if(state.tab==='eval'){
+    }else if(state.tab==='att'||state.tab==='eval'){
       const tb=main.querySelector('table');
       if(tb){
-        tb.classList.add('mob-cards','mob-ev');
-        tb.querySelectorAll('tr').forEach((tr,i)=>{if(i===0)return;const c=tr.children;if(c[2])c[2].dataset.lbl='حفظ الترانيم';if(c[3])c[3].dataset.lbl='الألحان';if(c[4])c[4].dataset.lbl='الاستجابة';if(c[5])c[5].dataset.lbl='المجموع'});
+        tb.classList.add('mob-cards',state.tab==='att'?'mob-att':'mob-ev');
+        tb.querySelectorAll('tr').forEach((tr,i)=>{
+          if(state.tab==='eval'&&i===0)return;
+          const el=tr.querySelector('[data-id]'),s=el&&stu(el.dataset.id),td=tr.children[0];
+          if(s&&s.grade&&td&&!td.querySelector('.grb')){const sp=document.createElement('span');sp.innerHTML=grBadge2(s);if(sp.firstElementChild)td.append(' ',sp.firstElementChild)}
+          if(state.tab==='eval'){const c=tr.children;if(c[2])c[2].dataset.lbl='حفظ الترانيم';if(c[3])c[3].dataset.lbl='الألحان';if(c[4])c[4].dataset.lbl='الاستجابة';if(c[5])c[5].dataset.lbl='المجموع'}
+        });
       }
     }
   }catch(e){}
 }
 const _uiRender=render;
-render=function(){_uiRender();uiEnhance()};
+render=function(){syncGradeColors();_uiRender();uiEnhance()};
+syncGradeColors();
 document.addEventListener('click',e=>{
   if(e.target.closest('#topNavBtn')){e.stopImmediatePropagation();const n=$('#nav');if(!n)return;mbTxt(n.classList.toggle('open'));return}
   if(e.target.closest('#topHomeQuick')){e.stopImmediatePropagation();state.tab='home';render();return}
