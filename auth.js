@@ -12,6 +12,7 @@ const inner = el('div'); inner.style.cssText = 'max-width:360px;margin:auto;disp
 const msg = el('p');
 box.append(inner); document.body.append(box);
 const openBtn = btn('☁️ الحساب', () => account());
+openBtn.classList.add('acct');
 openBtn.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:900';
 document.body.append(openBtn);
 
