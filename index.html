@@ -2482,7 +2482,7 @@ function planItem(a,p){
   if(!txt&&!rs.length&&!lk)return '';
   const link=lk&&/^https?:\/\//i.test(lk)?` <a href="${esc(lk)}" target="_blank" rel="noopener" style="font-size:12px">▶ فتح</a>`:'';
   const badArts=can('cfg')&&!artsAllowed(a.t)&&rs.some(id=>{const u=(db.users||[]).find(x=>x.id===id);return u&&lsOf(u)==='arts'});
-  return `<div class="pl-act ${a.t}"><div class="pl-act-t"><span>${a.ic} ${a.lab}</span>${link}${badArts?'<span class="badge r" style="font-size:10px">⚠ أنشطة فقط</span>':''}</div>${txt?`<div class="pl-act-b">${esc(txt)}</div>`:''}${rs.length?`<div class="pl-act-r">${rs.map(id=>plRoleChip(id,20)).join('')}</div>`:'<div class="muted" style="font-size:12px">بدون مسؤول</div>'}</div>`;
+  return `<div class="pl-act ${a.t}"><div class="pl-act-t"><span>${a.ic} ${a.lab}</span>${link}${badArts?'<span class="badge r" style="font-size:10px">⚠ أنشطة فقط</span>':''}</div>${txt?`<div class="pl-act-b">${esc(txt)}</div>`:''}${rs.length?`<div class="pl-act-r">${a.t==='t'?[p[a.r],p[a.r+'2']].map((id,idx)=>id?`<span class="rchip">${av((db.users||[]).find(x=>x.id===id),20)}${esc(uName(id))} <span class="muted" style="font-size:10.5px;margin-right:4px">(${idx===0?'أساسي':'احتياطي'})</span></span>`:'').join(''):rs.map(id=>plRoleChip(id,20)).join('')}</div>`:'<div class="muted" style="font-size:12px">بدون مسؤول</div>'}</div>`;
 }
 const planMine=p=>!!(ME&&plActs(p).some(a=>planResp(p,a).includes(ME.id)));
 function plSelHtml(k,d,val,actT){
@@ -2497,7 +2497,7 @@ function plEditBody(d){
   const absUi=`<div style="margin:6px 0"><label>🚫 غائب / مشغول في هذا الاجتماع (لا يدخل في التوزيع التلقائي)</label><div class="row" style="gap:6px 12px">${sv.map(u=>`<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" data-plx="${u.id}" data-d="${d}" ${ab.includes(u.id)?'checked':''}> ${esc(u.name)}</label>`).join('')}</div>${clash?'<div class="badge r" style="margin-top:4px">⚠ يوجد مسؤول مُسجَّل غائبًا — أعد التوزيع أو غيّره يدويًا</div>':''}</div>`;
   const grp=a=>{
     const badArts=!artsAllowed(a.t)&&planResp(p,a).some(id=>{const u=(db.users||[]).find(x=>x.id===id);return u&&lsOf(u)==='arts'});
-    return `<div class="plg3"><div style="grid-column:1/-1"><label>${a.ic} ${a.lab}${badArts?' <span class="badge r">⚠ يُفضَّل الترانيم أو العمل الفني فقط</span>':''}</label><input data-pl="${a.t}" data-d="${d}" value="${esc(p[a.t]||'')}" placeholder="${a.ph}"></div>${a.link?`<div style="grid-column:1/-1"><label>🔗 رابط الفيديو (اختياري)</label><input data-pl="${a.link}" data-d="${d}" dir="ltr" value="${esc(p[a.link]||'')}" placeholder="https://..."></div>`:''}<div><label>المسؤول الأول</label>${plSelHtml(a.r,d,p[a.r],a.t)}</div><div><label>المسؤول الثاني</label>${plSelHtml(a.r+'2',d,p[a.r+'2'],a.t)}</div></div>`;
+    return `<div class="plg3"><div style="grid-column:1/-1"><label>${a.ic} ${a.lab}${badArts?' <span class="badge r">⚠ يُفضَّل الترانيم أو العمل الفني فقط</span>':''}</label><input data-pl="${a.t}" data-d="${d}" value="${esc(p[a.t]||'')}" placeholder="${a.ph}"></div>${a.link?`<div style="grid-column:1/-1"><label>🔗 رابط الفيديو (اختياري)</label><input data-pl="${a.link}" data-d="${d}" dir="ltr" value="${esc(p[a.link]||'')}" placeholder="https://..."></div>`:''}<div><label>${a.t==='t'?'أساسي':'المسؤول الأول'}</label>${plSelHtml(a.r,d,p[a.r],a.t)}</div><div><label>${a.t==='t'?'احتياطي':'المسؤول الثاني'}</label>${plSelHtml(a.r+'2',d,p[a.r+'2'],a.t)}</div></div>`;
   };
   return `<div class="pl-edit-wrap">${absUi}${pick}${AC.map(grp).join('')}<div><label>ملاحظات / احتياجات الاجتماع</label><input data-pl="n" data-d="${d}" value="${esc(p.n||'')}" placeholder="أدوات، ضيف…"></div></div>`;
 }
@@ -3302,23 +3302,24 @@ function lkBoot(){
   }catch(e){}
 }
 
-/* توزيع الخطة تلقائيًا على الخدام (ثابت / متغير واحد للدرس / سماح للترانيم والعمل الفني فقط) */
+/* توزيع الخطة تلقائيًا على الخدام (مدحت وكاترين ثابتين في الأنشطة، والدرس يتوزّع أساسي واحتياطي بالتناوب على كل الـ 5، وسماح للترانيم والعمل الفني فقط) */
 function planAutoForm(){
   if(!can('cfg'))return;
   const sv=asgServants();if(!sv.length){toast('أنشئ حسابات للخدام أولًا من الإعدادات ← المستخدمون');return}
+  const lessonPoolN=sv.filter(u=>lsOf(u)==='core'||lsOf(u)==='rota').length;
   const grp=(k,t)=>{const L=sv.filter(u=>lsOf(u)===k);return L.length?`<div class="asg-grp" style="margin:6px 0"><div class="asg-grp-t"><span>${t}</span><span class="muted">(${L.length})</span></div><div class="row" style="gap:6px">${L.map(u=>`<span class="rchip">${av(u,20)}${esc(u.name)}</span>`).join('')}</div></div>`:''};
   openM(`<div class="row sp"><h2 style="margin:0">🔀 توزيع الخطة تلقائيًا</h2><button class="btn sm" data-act="closeM">✕</button></div>
-  <div class="fg" style="margin-top:10px"><div><label>عدد الاجتماعات القادمة</label><select id="paN"><option value="1">الاجتماع القادم فقط</option><option value="4" selected>٤ اجتماعات</option><option value="8">٨ اجتماعات</option></select></div>
+  <div class="fg" style="margin-top:10px"><div><label>عدد الاجتماعات القادمة</label><select id="paN"><option value="1">الاجتماع القادم فقط</option><option value="4">٤ اجتماعات</option><option value="5" selected>٥ اجتماعات (دورة كاملة)</option><option value="8">٨ اجتماعات</option><option value="10">١٠ اجتماعات</option></select></div>
   <div><label>أقصى عدد فقرات في الاجتماع</label><select id="paM">${PL_ACTS.map((a,i)=>`<option value="${i+1}" ${i+1===plMax()?'selected':''}>${i+1}</option>`).join('')}</select></div></div>
   <div class="f"><label>📌 فقرات ثابتة في كل اجتماع</label><div class="row" style="gap:6px 12px">${PL_ACTS.map(a=>`<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" class="paF" value="${a.t}" ${plFix().includes(a.t)?'checked':''}> ${a.ic} ${a.lab}</label>`).join('')}</div></div>
-  <div class="muted" style="font-size:12.5px;margin:6px 0">تقسيم الخدام الحالي (يُعدَّل من الإعدادات ← المستخدمون):</div>
-  ${grp('core','📌 ثابت — الدرس + باقي الأنشطة بنظام دوّار')}
-  ${grp('rota','🔄 متغير — واحد فقط أسبوعيًا بأولوية الدرس فقط')}
+  <div class="muted" style="font-size:12.5px;margin:6px 0">تقسيم الخدام الحالي (إجمالي خدام الدرس بالتناوب: <b>${lessonPoolN}</b>):</div>
+  ${grp('core','📌 ثابت — الأنشطة أسبوعيًا + الدرس (أساسي واحتياطي بالتناوب مع الكل)')}
+  ${grp('rota','🔄 متغير — الدرس فقط (أساسي واحتياطي بالتناوب مع الكل)')}
   ${grp('arts','🎨 خادم أنشطة فقط (ترانيم أو عمل فني في الخطة)')}
   ${grp('none','أخرى — باقي الأنشطة فقط (بدون الدرس)')}
   <label style="display:flex;gap:6px;align-items:center;color:var(--tx);margin:8px 0"><input type="checkbox" id="paCo"> تعيين مسؤول ثانٍ للأنشطة الأخرى أيضًا (غير الدرس)</label>
-  <label style="display:flex;gap:6px;align-items:center;color:var(--tx);margin:4px 0"><input type="checkbox" id="paFB"> السماح لخادم متغير إضافي عند غياب أحد الثابتين فقط</label>
-  <div class="muted" style="font-size:12px;margin-top:8px">• التوزيع يبدأ بالخدام <b>الثابتين</b> أولًا في الدرس وباقي الأنشطة بنظام دوّار حسب الترتيب والتكرار.<br>• يُختار خادم <b>متغير واحد فقط</b> في الأسبوع بالتناوب وأولويته <b>للدرس فقط</b>.<br>• من دوره «ترانيم أو عمل فني فقط» يُوزَّع على الترانيم والعمل الفني فقط.<br>• من تعلّمه «غائب/مشغول» يُستثنى من الاجتماع، وما عدّلته يدويًا لا يُمسح.</div>
+  <label style="display:flex;gap:6px;align-items:center;color:var(--tx);margin:4px 0"><input type="checkbox" id="paFB"> السماح لخادم متغير بتغطية الأنشطة الأخرى عند غياب كل الثابتين فقط</label>
+  <div class="muted" style="font-size:12px;margin-top:8px">• <b>الدرس:</b> يُوزَّع <b>أساسي</b> و<b>احتياطي</b> بالتناوب العادل على جميع خدام الدرس (${lessonPoolN} خدام) بحيث يأخذ كل واحد دورًا أساسيًا ودورًا احتياطيًا بدون تكرار متتالٍ.<br>• <b>باقي الأنشطة:</b> تُوزَّع على الخدام <b>الثابتين</b> أسبوعيًا بنظام دوّار حسب الترتيب والتكرار.<br>• خادم الأنشطة فقط يُوزَّع على <b>الترانيم أو العمل الفني فقط</b>.<br>• من تعلّمه «غائب/مشغول» يُستثنى من الاجتماع، وما عدّلته يدويًا لا يُمسح.</div>
   <div class="row" style="margin-top:12px"><button class="btn pri" data-act="planAutoGo">توزيع</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
 }
 function planAuto(n){
@@ -3328,20 +3329,23 @@ function planAuto(n){
   const addCo=!!($('#paCo')&&$('#paCo').checked);
   const allowFB=!!($('#paFB')&&$('#paFB').checked);
   const dates=meetDates(0,n),past=meetDates(6,0);
-  const tot={},byAct={},rotaCnt={},rotaLast={};
-  sv.forEach(u=>{tot[u.id]=svPen(u.id);byAct[u.id]={};rotaCnt[u.id]=0;rotaLast[u.id]=-1});
-  const bump=(id,a)=>{if(tot[id]==null)return;tot[id]++;byAct[id][a.t]=(byAct[id][a.t]||0)+1;if(lsOf(sv.find(x=>x.id===id))==='rota'&&a.t==='t')rotaCnt[id]++};
+  const tot={},byAct={},lpCnt={},lsCnt={},lLast={},lLastP={},lLastS={};
+  sv.forEach(u=>{tot[u.id]=svPen(u.id);byAct[u.id]={};lpCnt[u.id]=0;lsCnt[u.id]=0;lLast[u.id]=-1;lLastP[u.id]=-1;lLastS[u.id]=-1});
+  const bump=(id,a)=>{if(tot[id]==null)return;tot[id]++;byAct[id][a.t]=(byAct[id][a.t]||0)+1};
+  const markLes=(id,isPri,wi)=>{if(!id||lLast[id]==null)return;if(isPri){lpCnt[id]++;lLastP[id]=wi}else{lsCnt[id]++;lLastS[id]=wi}lLast[id]=wi};
   const hist={},fixd=plFix(),MX=plMax();PL_ACTS.forEach(a=>hist[a.t]=0);
-  let prevRota=null;
+  let lPrevIds=[];
   past.forEach((d,pi)=>{
-    const pp=planOf(d);
-    plActs(pp).forEach(a=>{
+    const pp=planOf(d),ac=plActs(pp);
+    ac.forEach(a=>{
       hist[a.t]++;
-      planResp(pp,a).forEach(id=>{
-        bump(id,a);
-        const u=sv.find(x=>x.id===id);
-        if(u&&lsOf(u)==='rota'){rotaLast[id]=pi;prevRota=id}
-      });
+      if(a.t==='t'){
+        if(pp[a.r]){bump(pp[a.r],a);markLes(pp[a.r],true,pi)}
+        if(pp[a.r+'2']){bump(pp[a.r+'2'],a);markLes(pp[a.r+'2'],false,pi)}
+        lPrevIds=planResp(pp,a);
+      }else{
+        planResp(pp,a).forEach(id=>bump(id,a));
+      }
     });
   });
   let prev={},prevSet=[];
@@ -3355,19 +3359,18 @@ function planAuto(n){
       p.s=PL_ACTS.map(a=>a.t).filter(x=>fixd.includes(x)||cand.slice(0,Math.max(0,MX-fixd.length)).some(c=>c.t===x));
     }
     const AC=plActs(p);
-    let chosenRota=null;
     // Keep manual entries & wipe auto entries
     PL_ACTS.forEach(a=>[a.r,a.r+'2'].forEach(k=>{
       if(man.includes(k)&&p[k]){
         if(AC.includes(a)){
           bump(p[k],a);used[p[k]]=(used[p[k]]||0)+1;
-          const u=sv.find(x=>x.id===p[k]);
-          if(u&&lsOf(u)==='rota'){if(!chosenRota)chosenRota=u;rotaLast[u.id]=wIdx}
+          if(a.t==='t')markLes(p[k],k===a.r,wIdx);
         }
       }else delete p[k];
     }));
     const coreAv=sv.filter(u=>lsOf(u)==='core'&&!ab.includes(u.id));
     const rotaAv=sv.filter(u=>lsOf(u)==='rota'&&!ab.includes(u.id));
+    const lessonPool=sv.filter(u=>!ab.includes(u.id)&&(lsOf(u)==='core'||lsOf(u)==='rota'));
     const pickBest=(pool,act)=>{
       if(!pool.length)return null;
       let best=null,bs=1e9;
@@ -3377,44 +3380,37 @@ function planAuto(n){
       });
       return best;
     };
+    const pickLesson=(pool,isPri)=>{
+      if(!pool.length)return null;
+      let best=null,bs=1e9;
+      pool.forEach((u,i)=>{
+        const rCnt=isPri?lpCnt[u.id]:lsCnt[u.id];
+        const rLast=isPri?lLastP[u.id]:lLastS[u.id];
+        const tCnt=lpCnt[u.id]+lsCnt[u.id];
+        const s=(lPrevIds.includes(u.id)?1000:0)+rCnt*100+(rLast>=0?rLast:-10)*10+tCnt*40+(lLast[u.id]>=0?lLast[u.id]:-10)*4+((i+di)%pool.length)*0.01;
+        if(s<bs){bs=s;best=u}
+      });
+      return best;
+    };
     const assignSlot=(a,k,u)=>{if(!u)return false;p[k]=u.id;bump(u.id,a);used[u.id]=(used[u.id]||0)+1;cnt++;return true};
-    // 1) Choose ONE rotating variable (rota) servant per week (priority: Lesson ONLY)
+    // 1) Assign Lesson FIRST: ALL 5 (core + rota) rotate equally as Primary (أساسي) & Backup (احتياطي)
     const les=AC.find(a=>a.t==='t');
-    if(!chosenRota&&les&&rotaAv.length){
-      chosenRota=rotaAv.slice().sort((a,b)=>
-        ((a.id===prevRota)-(b.id===prevRota))||
-        (rotaLast[a.id]-rotaLast[b.id])||
-        (rotaCnt[a.id]-rotaCnt[b.id])||
-        (tot[a.id]-tot[b.id])||
-        a.name.localeCompare(b.name,'ar')
-      )[0];
-    }
-    // 2) Assign Lesson FIRST: Fixed (core) primary, then ONE Variable (rota) secondary
     if(les){
       const takenL=()=>[p[les.r],p[les.r+'2']].filter(Boolean);
       const man1=man.includes(les.r)&&p[les.r];
       const man2=man.includes(les.r+'2')&&p[les.r+'2'];
       if(!man1){
-        const cPool=coreAv.filter(u=>!takenL().includes(u.id));
-        const pick1=pickBest(cPool,les)||(chosenRota&&!takenL().includes(chosenRota.id)?chosenRota:null);
-        assignSlot(les,les.r,pick1);
+        const u1=pickLesson(lessonPool.filter(u=>!takenL().includes(u.id)),true);
+        if(assignSlot(les,les.r,u1))markLes(u1.id,true,wIdx);
       }
       if(!man2){
-        let pick2=null;
-        if(chosenRota&&!takenL().includes(chosenRota.id))pick2=chosenRota;
-        else{
-          const cPool=coreAv.filter(u=>!takenL().includes(u.id));
-          pick2=pickBest(cPool,les);
-          if(!pick2&&allowFB&&!coreAv.length){
-            pick2=pickBest(rotaAv.filter(u=>!takenL().includes(u.id)),les);
-          }
-        }
-        assignSlot(les,les.r+'2',pick2);
+        const u2=pickLesson(lessonPool.filter(u=>!takenL().includes(u.id)),false);
+        if(assignSlot(les,les.r+'2',u2))markLes(u2.id,false,wIdx);
       }
-      if(chosenRota&&takenL().includes(chosenRota.id)){rotaLast[chosenRota.id]=wIdx;prevRota=chosenRota.id}
+      lPrevIds=takenL();
     }
-    // 3) Assign remaining activities to Fixed (core) + none + arts (h/a ONLY) in rotating order
-    //    Variable (rota) servants are NOT assigned non-lesson activities automatically
+    // 2) Assign remaining activities to Fixed (core) every week + none + arts (h/a ONLY) in rotating order
+    //    rota servants are ONLY in the Lesson rotation automatically
     const others=AC.filter(a=>a.t!=='t');
     others.forEach(a=>{
       const pool=sv.filter(u=>{
