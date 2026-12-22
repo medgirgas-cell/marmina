@@ -1366,7 +1366,7 @@ function accountCard(){
   <div class="row"><button class="btn" data-act="pwChange">🔑 تغيير كلمة السر</button><button class="btn dng" data-act="logout">🔒 تسجيل الخروج</button></div></div>`;
 }
 function usersCard(){
-  const rows=db.users.map(u=>`<tr><td>${av(u,28)}<b>${esc(u.name)}</b>${ME&&u.id===ME.id?' <span class="muted">(أنت)</span>':''}${u.role==='servant'&&u.id===db.settings.cashU?' <span class="badge y">💰 أمين الصندوق</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.un)}</td><td>${badgeRole(u.role)} ${(u.role==='servant'||u.role==='admin')?lsBadge(u):''}${uGr(u)?`<div class="muted">${esc(uGr(u))}</div>`:''}</td><td>${u.on!==false?'<span class="badge" style="background:var(--okb);color:var(--ok)">فعّال</span>':'<span class="badge r">موقوف</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="lkOpen" data-id="${u.id}">📲 رابط الدخول</button> <button class="btn sm" data-act="userEdit" data-id="${u.id}">تعديل</button> <button class="btn sm dng" data-act="userDel" data-id="${u.id}">حذف</button></td></tr>`).join('');
+  const rows=db.users.map(u=>`<tr><td>${av(u,28)}<b>${esc(u.name)}</b>${ME&&u.id===ME.id?' <span class="muted">(أنت)</span>':''}${u.role==='servant'&&u.id===db.settings.cashU?' <span class="badge y">💰 أمين الصندوق</span>':''}</td><td dir="ltr" style="text-align:right">${esc(u.un)}</td><td>${badgeRole(u.role)}${uGr(u)?`<div class="muted">${esc(uGr(u))}</div>`:''}</td><td>${u.on!==false?'<span class="badge" style="background:var(--okb);color:var(--ok)">فعّال</span>':'<span class="badge r">موقوف</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="lkOpen" data-id="${u.id}">📲 رابط الدخول</button> <button class="btn sm" data-act="userEdit" data-id="${u.id}">تعديل</button> <button class="btn sm dng" data-act="userDel" data-id="${u.id}">حذف</button></td></tr>`).join('');
   const lm=+db.settings.lockMin||0;
   return `<div class="card"><h2>👥 المستخدمون والصلاحيات</h2>
   <div class="tw"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>الحالة</th><th></th></tr>${rows}</table></div>
@@ -1736,8 +1736,7 @@ function asgAdminCard(){
   const blocks=Object.keys(st.by).filter(u=>st.by[u].length).map(u=>{
     const L=st.by[u],dn=L.filter(s=>asgDoneRec(s.id,ws)).length,a=L.filter(s=>fuKind(s.id,ws)==='A'),pp=L.filter(s=>fuKind(s.id,ws)==='P');
     const ad=a.filter(s=>asgDoneRec(s.id,ws)).length,pd=pp.filter(s=>asgDoneRec(s.id,ws)).length;
-    const uo=(db.users||[]).find(x=>x.id===u);
-    return `<details class="card" open style="background:var(--in);margin:8px 0"><summary>${avId(u,26)}<b>${esc(uName(u))}</b> ${uo?lsBadge(uo):''} <span class="badge r">🔴 غياب ${ad}/${a.length}</span> <span class="badge" style="background:var(--card);color:var(--pr2)">🔵 دوري ${pd}/${pp.length}</span></summary>${ord(L).map(row).join('')||'<div class="muted">كلهم تم افتقادهم ✓</div>'}</details>`;
+    return `<details class="card" open style="background:var(--in);margin:8px 0"><summary>${avId(u,26)}<b>${esc(uName(u))}</b> <span class="badge r">🔴 غياب ${ad}/${a.length}</span> <span class="badge" style="background:var(--card);color:var(--pr2)">🔵 دوري ${pd}/${pp.length}</span></summary>${ord(L).map(row).join('')||'<div class="muted">كلهم تم افتقادهم ✓</div>'}</details>`;
   }).join('');
   const unb=st.un.length?`<details class="card" open style="border-color:#e0a800;margin:8px 0"><summary><b>⚠ غير موزّعين</b> <span class="badge r">${st.un.length}</span></summary>${ord(st.un).map(row).join('')}</details>`:'';
   return `<div class="card">${head}
@@ -1800,6 +1799,7 @@ function pickAsgRota(ws,want){
   ).slice(0,want==null?2:want).map(u=>u.id);
 }
 function asgForm(){
+  if(!can('cfg'))return;
   const sv=asgServants();
   if(!sv.length){toast('أنشئ حسابات للخدام أولًا من الإعدادات ← المستخدمون');return}
   const ws=today(),info=asgRotaInfo(ws);
@@ -2473,8 +2473,7 @@ const plOpenDates=new Set();
 function plRoleChip(id,z){
   const u=id?(db.users||[]).find(x=>x.id===id):null;
   if(!u)return '';
-  const k=lsOf(u);
-  return `<span class="rchip" title="${esc(LS_AR[k])}">${av(u,z||22)}${esc(u.name)} <span class="lbadge ${k}" style="margin-right:4px;font-size:10px;padding:0 5px">${esc(LS_SHORT[k])}</span></span>`;
+  return `<span class="rchip">${av(u,z||22)}${esc(u.name)}</span>`;
 }
 function planItem(a,p){
   const txt=p[a.t],rs=planResp(p,a),lk=a.link?p[a.link]:'';
@@ -2485,20 +2484,15 @@ function planItem(a,p){
 }
 const planMine=p=>!!(ME&&plActs(p).some(a=>planResp(p,a).includes(ME.id)));
 function plSelHtml(k,d,val,actT){
-  const sv=asgServants();
-  const grps=[['core','📌 ثابت'],['rota','🔄 متغير'],['arts','🎨 ترانيم أو عمل فني فقط'],['none','أخرى (بدون الدرس)']];
-  const opts=grps.map(([gk,gl])=>{
-    const us=sv.filter(u=>lsOf(u)===gk);
-    if(!us.length)return '';
-    return `<optgroup label="${gl}">${us.map(u=>`<option value="${u.id}" ${val===u.id?'selected':''}>${esc(u.name)}${(gk==='arts'&&!artsAllowed(actT))?' (ترانيم/فني فقط)':''}</option>`).join('')}</optgroup>`;
-  }).join('');
+  const sv=asgServants().slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  const opts=sv.map(u=>`<option value="${u.id}" ${val===u.id?'selected':''}>${esc(u.name)}${(lsOf(u)==='arts'&&!artsAllowed(actT))?' (ترانيم/فني فقط)':''}</option>`).join('');
   return `<div class="rsel">${avId(val,26)}<select data-pl="${k}" data-d="${d}"><option value="">— اختر —</option>${opts}</select></div>`;
 }
 function plEditBody(d){
   const p=planOf(d),sv=asgServants(),AC=plActs(p),mx=plMax(),fx=plFix(),ab=p.x||[];
   const clash=AC.some(a=>planResp(p,a).some(id=>ab.includes(id)));
   const pick=`<div style="margin:6px 0"><label>🗂 فقرات هذا الاجتماع (بحد أقصى ${mx})</label><div class="row" style="gap:6px 12px">${PL_ACTS.map(a=>`<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" data-pls="${a.t}" data-d="${d}" ${AC.includes(a)?'checked':''} ${fx.includes(a.t)?'disabled':''}> ${a.ic} ${a.lab}${fx.includes(a.t)?' 📌':''}</label>`).join('')}</div></div>`;
-  const absUi=`<div style="margin:6px 0"><label>🚫 غائب / مشغول في هذا الاجتماع (لا يدخل في التوزيع التلقائي)</label><div class="row" style="gap:6px 12px">${sv.map(u=>`<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" data-plx="${u.id}" data-d="${d}" ${ab.includes(u.id)?'checked':''}> ${esc(u.name)} <span class="muted" style="font-size:11px">(${LS_SHORT[lsOf(u)]})</span></label>`).join('')}</div>${clash?'<div class="badge r" style="margin-top:4px">⚠ يوجد مسؤول مُسجَّل غائبًا — أعد التوزيع أو غيّره يدويًا</div>':''}</div>`;
+  const absUi=`<div style="margin:6px 0"><label>🚫 غائب / مشغول في هذا الاجتماع (لا يدخل في التوزيع التلقائي)</label><div class="row" style="gap:6px 12px">${sv.map(u=>`<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" data-plx="${u.id}" data-d="${d}" ${ab.includes(u.id)?'checked':''}> ${esc(u.name)}</label>`).join('')}</div>${clash?'<div class="badge r" style="margin-top:4px">⚠ يوجد مسؤول مُسجَّل غائبًا — أعد التوزيع أو غيّره يدويًا</div>':''}</div>`;
   const grp=a=>{
     const badArts=!artsAllowed(a.t)&&planResp(p,a).some(id=>{const u=(db.users||[]).find(x=>x.id===id);return u&&lsOf(u)==='arts'});
     return `<div class="plg3"><div style="grid-column:1/-1"><label>${a.ic} ${a.lab}${badArts?' <span class="badge r">⚠ يُفضَّل الترانيم أو العمل الفني فقط</span>':''}</label><input data-pl="${a.t}" data-d="${d}" value="${esc(p[a.t]||'')}" placeholder="${a.ph}"></div>${a.link?`<div style="grid-column:1/-1"><label>🔗 رابط الفيديو (اختياري)</label><input data-pl="${a.link}" data-d="${d}" dir="ltr" value="${esc(p[a.link]||'')}" placeholder="https://..."></div>`:''}<div><label>المسؤول الأول</label>${plSelHtml(a.r,d,p[a.r],a.t)}</div><div><label>المسؤول الثاني</label>${plSelHtml(a.r+'2',d,p[a.r+'2'],a.t)}</div></div>`;
@@ -2508,18 +2502,16 @@ function plEditBody(d){
 function planRow(d,edit,isNext){
   const p=planOf(d),o=copticEvents(d),dt=dOf(d),AC=plActs(p),ab=p.x||[];
   const dd=fd(d).slice(0,5),mine=planMine(p),isOpen=edit&&(plOpenDates.has(d));
-  const rotaInWk=[...new Set(AC.flatMap(a=>planResp(p,a)).filter(id=>{const u=(db.users||[]).find(x=>x.id===id);return u&&lsOf(u)==='rota'}))];
   const clash=AC.some(a=>planResp(p,a).some(id=>ab.includes(id)));
   const itemsHtml=AC.map(a=>planItem(a,p)).join('')||'<div class="muted" style="font-size:13px">لم يُحدَّد البرنامج بعد</div>';
   const abHtml=ab.length?`<div class="pl-abstrip"><span class="muted">🚫 غائب/مشغول:</span>${ab.map(id=>`<span class="badge r" style="font-size:11px">${esc(uName(id)||'—')}</span>`).join('')}</div>`:'';
-  const rWarn=rotaInWk.length>1?` <span class="badge y" title="القاعدة المفضّلة: متغير واحد فقط أسبوعيًا للدرس">⚠ ${rotaInWk.length} متغير</span>`:'';
   const cWarn=clash?' <span class="badge r">⚠ تعارض غياب</span>':'';
   return `<div class="card pl-card${isNext?' next':''}${mine?' mine':''}" style="margin:10px 0">
     <div class="pl-head">
       <div class="pl-date">
         <div class="pl-dbox"><b>${dd.slice(0,2)}</b><span>${dd.slice(3,5)}/${d.slice(2,4)}</span></div>
         <div>
-          <div style="font-weight:700;font-size:15px">${WD_AR[dt.getDay()]} ${fd(d)}${isNext?' <span class="badge g">الاجتماع القادم</span>':''}${mine?' <span class="badge r">عليك أنت</span>':''}${rWarn}${cWarn}</div>
+          <div style="font-weight:700;font-size:15px">${WD_AR[dt.getDay()]} ${fd(d)}${isNext?' <span class="badge g">الاجتماع القادم</span>':''}${mine?' <span class="badge r">عليك أنت</span>':''}${cWarn}</div>
           <div class="muted" style="font-size:12.5px">${esc(o.coptic)} ${occTag(d)}</div>
         </div>
       </div>
@@ -2535,8 +2527,8 @@ function plStatsStrip(dates){
   const sv=asgServants();if(!sv.length)return '';
   const tot={},ls={};sv.forEach(u=>{tot[u.id]=0;ls[u.id]=0});
   dates.forEach(d=>{const p=planOf(d);plActs(p).forEach(a=>planResp(p,a).forEach(id=>{if(tot[id]!=null){tot[id]++;if(a.t==='t')ls[id]++}}))});
-  const ord=sv.slice().sort((a,b)=>{const r={core:0,rota:1,arts:2,none:3};return (r[lsOf(a)]-r[lsOf(b)])||a.name.localeCompare(b.name,'ar')});
-  return `<div class="pl-stats">${ord.map(u=>`<span class="pl-pill">${lsBadge(u)} <b>${esc(u.name.split(' ')[0])}</b> <span class="muted">${lsOf(u)==='rota'?(ls[u.id]+' درس'+(tot[u.id]>ls[u.id]?' • '+tot[u.id]+' إجمالي':'')):(tot[u.id]+' فقرة'+(ls[u.id]?' ('+ls[u.id]+' درس)':''))}</span></span>`).join('')}</div>`;
+  const ord=sv.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  return `<div class="pl-stats">${ord.map(u=>`<span class="pl-pill"><b>${esc(u.name.split(' ')[0])}</b> <span class="muted">${tot[u.id]} فقرة${ls[u.id]?' ('+ls[u.id]+' درس)':''}</span></span>`).join('')}</div>`;
 }
 function plTableHtml(dates,edit){
   const cols=PL_ACTS.filter(a=>plFix().includes(a.t)||dates.some(d=>plActs(planOf(d)).some(x=>x.t===a.t)));
@@ -2547,11 +2539,11 @@ function plTableHtml(dates,edit){
     const tds=useCols.map(a=>{
       if(!AC.some(x=>x.t===a.t))return '<td class="muted" style="text-align:center">—</td>';
       const txt=p[a.t],rs=planResp(p,a);
-      return `<td class="${idx===0?'pl-cur':''}"><div class="pl-cell">${txt?`<span class="pl-cell-txt">${esc(txt)}</span>`:''}${rs.length?`<div class="pl-cell-r">${rs.map(id=>{const u=(db.users||[]).find(x=>x.id===id);return u?`<span class="lbadge ${lsOf(u)}" title="${esc(u.name)} — ${esc(LS_AR[lsOf(u)])}">${esc(u.name.split(' ')[0])}</span>`:''}).join('')}</div>`:'<span class="muted" style="font-size:11.5px">—</span>'}</div></td>`;
+      return `<td class="${idx===0?'pl-cur':''}"><div class="pl-cell">${txt?`<span class="pl-cell-txt">${esc(txt)}</span>`:''}${rs.length?`<div class="pl-cell-r">${rs.map(id=>{const u=(db.users||[]).find(x=>x.id===id);return u?`<span class="rchip" style="font-size:11px;padding:1px 7px">${esc(u.name.split(' ')[0])}</span>`:''}).join('')}</div>`:'<span class="muted" style="font-size:11.5px">—</span>'}</div></td>`;
     }).join('');
     return `<tr${mine?' style="background:rgba(198,40,40,.06)"':''}><td class="stk"><b>${fd(d)}</b>${idx===0?' <span class="badge g" style="font-size:10px">القادم</span>':''}<div class="muted" style="font-size:11px">${WD_AR[dt.getDay()]} • ${esc(o.coptic)}</div>${occTag(d)}</td>${tds}${edit?`<td><button class="btn sm" data-act="plEditJump" data-d="${d}" title="تعديل">✏️</button></td>`:''}</tr>`;
   }).join('');
-  return `<div class="card" style="padding:10px"><div class="tw"><table class="pl-tbl">${head}${rows}</table></div><div class="pl-legend"><span><span class="lbadge core">ثابت</span> أساسي للدرس والأنشطة</span><span><span class="lbadge rota">متغير</span> واحد أسبوعيًا للدرس فقط</span><span><span class="lbadge arts">ترانيم/فني</span> ترانيم أو عمل فني فقط</span></div></div>`;
+  return `<div class="card" style="padding:10px"><div class="tw"><table class="pl-tbl">${head}${rows}</table></div></div>`;
 }
 function vPlan(){
   const edit=can('cfg'),up=meetDates(0,8),past=meetDates(4,0),vw=plViewOf();
@@ -2559,7 +2551,7 @@ function vPlan(){
   const controls=edit?`<button class="btn pri sm" data-act="planAutoForm">🔀 توزيع تلقائي</button><button class="btn sm" data-act="rmOpen">📲 تذكير الخدام</button><div class="f" style="margin:0"><select id="meetDayS" title="يوم الاجتماع">${WD_AR.map((n,i)=>`<option value="${i}" ${i===meetDay()?'selected':''}>يوم الاجتماع: ${n}</option>`).join('')}</select></div>`:'';
   const header=`<div class="card">
     <div class="pl-hero">
-      <div><h2 style="margin:0">📅 خطة الاجتماعات</h2><div class="muted" style="font-size:12.5px">التاريخ القبطي والأعياد والأصوام، وتوزيع الخدام (ثابت / متغير / ترانيم وفني)</div></div>
+      <div><h2 style="margin:0">📅 خطة الاجتماعات</h2><div class="muted" style="font-size:12.5px">التاريخ القبطي والأعياد والأصوام، وتوزيع فقرات الاجتماع على الخدام</div></div>
       <div class="row noprint">${tabs}${controls}</div>
     </div>
     ${plStatsStrip(up)}
@@ -2593,10 +2585,6 @@ document.addEventListener('change',e=>{
     if(act&&v){
       const su=(db.users||[]).find(x=>x.id===v);
       if(su&&lsOf(su)==='arts'&&!artsAllowed(act.t))toast('تنبيه: '+su.name+' مخصص للترانيم أو العمل الفني فقط');
-      else if(su&&lsOf(su)==='rota'){
-        const rSet=new Set(plActs(p).flatMap(a=>planResp(p,a)).filter(id=>{const u=(db.users||[]).find(x=>x.id===id);return u&&lsOf(u)==='rota'}));
-        if(rSet.size>1)toast('ملاحظة: يوجد أكثر من خادم متغير في هذا الاجتماع ('+rSet.size+')');
-      }
     }
     if(!Object.keys(p).length)delete db.plan[d];save();if(clr)render();
   }else if(t.dataset&&t.dataset.pls){
@@ -3314,6 +3302,7 @@ function lkBoot(){
 
 /* توزيع الخطة تلقائيًا على الخدام (ثابت / متغير واحد للدرس / سماح للترانيم والعمل الفني فقط) */
 function planAutoForm(){
+  if(!can('cfg'))return;
   const sv=asgServants();if(!sv.length){toast('أنشئ حسابات للخدام أولًا من الإعدادات ← المستخدمون');return}
   const grp=(k,t)=>{const L=sv.filter(u=>lsOf(u)===k);return L.length?`<div class="asg-grp" style="margin:6px 0"><div class="asg-grp-t"><span>${t}</span><span class="muted">(${L.length})</span></div><div class="row" style="gap:6px">${L.map(u=>`<span class="rchip">${av(u,20)}${esc(u.name)}</span>`).join('')}</div></div>`:''};
   openM(`<div class="row sp"><h2 style="margin:0">🔀 توزيع الخطة تلقائيًا</h2><button class="btn sm" data-act="closeM">✕</button></div>
