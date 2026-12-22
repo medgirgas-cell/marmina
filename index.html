@@ -1199,7 +1199,7 @@ document.addEventListener('input',e=>{if(e.target.id==='bgOp'){BG.op=(+e.target.
 const LS_AR={
   core:'ثابت (الدرس + باقي الأنشطة + أساسي في الافتقاد)',
   rota:'متغير بالتناوب (واحد للدرس أسبوعيًا، واثنان في الافتقاد)',
-  arts:'ترانيم أو عمل فني فقط',
+  arts:'في الخطة: أنشطة (ترانيم أو عمل فني) فقط — وفي الافتقاد: بالتناوب مثل باقي الخدام',
   none:'باقي الأنشطة فقط (بدون الدرس)'
 };
 const LS_SHORT={core:'ثابت',rota:'متغير',arts:'ترانيم/فني',none:'بدون درس'};
@@ -1789,9 +1789,10 @@ function asgRotaInfo(ws){
   });
   return info;
 }
+const isAsgRota=u=>{const k=lsOf(u);return k==='rota'||k==='arts'};
 function pickAsgRota(ws,want){
   const info=asgRotaInfo(ws);
-  const rota=asgServants().filter(u=>lsOf(u)==='rota');
+  const rota=asgServants().filter(isAsgRota);
   return rota.slice().sort((a,b)=>
     (info[a.id].lastIdx-info[b.id].lastIdx)||
     (info[a.id].cnt-info[b.id].cnt)||
@@ -1804,17 +1805,18 @@ function asgForm(){
   if(!sv.length){toast('أنشئ حسابات للخدام أولًا من الإعدادات ← المستخدمون');return}
   const ws=today(),info=asgRotaInfo(ws);
   const core=sv.filter(u=>lsOf(u)==='core');
-  const rota=sv.filter(u=>lsOf(u)==='rota');
-  const other=sv.filter(u=>lsOf(u)==='arts'||lsOf(u)==='none');
+  const rota=sv.filter(isAsgRota);
+  const other=sv.filter(u=>lsOf(u)==='none');
   const pickR=new Set(pickAsgRota(ws,2));
   const useDef=(!core.length&&!rota.length);
-  const chk=(u,checked,extra)=>`<label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:4px 0"><input type="checkbox" class="agU" data-ls="${lsOf(u)}" value="${u.id}" ${checked?'checked':''}> <span><b>${esc(u.name)}</b> ${lsBadge(u)} ${extra||''}</span></label>`;
+  const asgBadge=u=>{const k=lsOf(u)==='core'?'core':isAsgRota(u)?'rota':'none';return `<span class="lbadge ${k}">${esc(LS_SHORT[k])}</span>`};
+  const chk=(u,checked,extra)=>`<label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:4px 0"><input type="checkbox" class="agU" data-ls="${lsOf(u)}" data-asgrota="${isAsgRota(u)?'1':'0'}" value="${u.id}" ${checked?'checked':''}> <span><b>${esc(u.name)}</b> ${asgBadge(u)} ${extra||''}</span></label>`;
   openM(`<div class="row sp"><h2 style="margin:0">🔀 توزيع الافتقاد</h2><button class="btn sm" data-act="closeM">✕</button></div>
   <div class="fg" style="margin-top:10px"><div><label>بداية الأسبوع</label><input type="date" id="agD" value="${ws}"></div>
   <div><label>الأسماء الموزّعة</label><select id="agS"><option value="all">غياب + دوري (كل الشباب)</option><option value="need">افتقاد الغياب فقط (الغائبون)</option></select></div></div>
   ${core.length?`<div class="asg-grp"><div class="asg-grp-t"><span>📌 الثابت — أساسي في الافتقاد</span><span class="muted">(${core.length})</span></div>${core.map(u=>chk(u,true,'')).join('')}</div>`:''}
   ${rota.length?`<div class="asg-grp"><div class="asg-grp-t"><span>🔄 المتغير — يُفضَّل اثنان فقط بالتناوب</span><span class="muted">(المُقترح تلقائيًا: 2)</span></div>${rota.map(u=>{const inf=info[u.id]||{};const tip=inf.lastWs?('آخر افتقاد: '+fd(inf.lastWs)+(inf.cnt?' • '+inf.cnt+' مرات':'')):'لم يشارك بعد';return chk(u,pickR.has(u.id),'<span class="muted" style="font-size:11.5px">'+tip+'</span>')}).join('')}</div>`:''}
-  ${other.length?`<div class="asg-grp"><div class="asg-grp-t"><span>🎨 أخرى / ترانيم أو عمل فني فقط</span><span class="muted">(غير مختار افتراضيًا)</span></div>${other.map(u=>chk(u,useDef,'<span class="muted" style="font-size:11.5px">'+esc(LS_SHORT[lsOf(u)])+'</span>')).join('')}</div>`:''}
+  ${other.length?`<div class="asg-grp"><div class="asg-grp-t"><span>أخرى</span><span class="muted">(غير مختار افتراضيًا)</span></div>${other.map(u=>chk(u,useDef,'<span class="muted" style="font-size:11.5px">'+esc(LS_SHORT[lsOf(u)])+'</span>')).join('')}</div>`:''}
   <label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:8px 0"><input type="checkbox" id="agR" checked> تدوير المجموعات عن الأسبوع السابق</label>
   <div class="muted" style="font-size:12px;margin-bottom:4px">🔴 الغياب = من غاب في <b>آخر اجتماع فقط</b>؛ ومن حضر بعده يُلغى غيابه من الافتقاد (ويبقى الغياب مسجّلًا في الحضور).</div>
   <div class="muted" style="font-size:12px">• يتم اختيار <b>الثابت</b> دائمًا كأساسي، مع <b>اثنين من المتغير بالتناوب</b> حسب الأقدم مشاركةً.<br>• 🔴 أسماء الغياب تُوزَّع <b>أولًا وبالتساوي</b>، ثم 🔵 الدوري بحيث يتساوى إجمالي كل خادم.</div>
@@ -1826,7 +1828,7 @@ function asgPrev(){
   const e=$('#agP');if(!e)return;
   const cks=[...document.querySelectorAll('.agU:checked')];
   const n=cks.length,sc=($('#agS')||{}).value||'all',L=sorted(),a=L.filter(s=>stats(s.id).need).length,p=sc==='need'?0:L.length-a;
-  const nC=cks.filter(x=>x.dataset.ls==='core').length,nR=cks.filter(x=>x.dataset.ls==='rota').length;
+  const nC=cks.filter(x=>x.dataset.ls==='core').length,nR=cks.filter(x=>x.dataset.asgrota==='1').length;
   const warn=nR>2?' • ⚠ يُفضَّل اثنان فقط من المتغير بالتناوب':'';
   e.textContent=n?`🔴 ${a} اسم غياب${p?` + 🔵 ${p} اسم دوري`:''} على ${n} خادم (ثابت: ${nC}، متغير: ${nR}) — حوالي ${Math.ceil(a/n)} غياب${p?` و${Math.ceil((a+p)/n)} إجمالي`:''} لكل خادم.${warn}`:'اختر خادمًا واحدًا على الأقل';
 }
@@ -1899,7 +1901,7 @@ document.addEventListener('change',e=>{
     if(t.value)db.asg[ws][t.dataset.asgmv]=t.value;else delete db.asg[ws][t.dataset.asgmv];
     save();render();
   }
-  else if(t.id==='agD'){const pick=new Set(pickAsgRota(t.value||today(),2));document.querySelectorAll('.agU[data-ls="rota"]').forEach(cb=>{cb.checked=pick.has(cb.value)});asgPrev()}
+  else if(t.id==='agD'){const pick=new Set(pickAsgRota(t.value||today(),2));document.querySelectorAll('.agU[data-asgrota="1"]').forEach(cb=>{cb.checked=pick.has(cb.value)});asgPrev()}
   else if(t.classList&&(t.classList.contains('agU')||t.id==='agS'))asgPrev();
 });
 
@@ -2479,8 +2481,8 @@ function planItem(a,p){
   const txt=p[a.t],rs=planResp(p,a),lk=a.link?p[a.link]:'';
   if(!txt&&!rs.length&&!lk)return '';
   const link=lk&&/^https?:\/\//i.test(lk)?` <a href="${esc(lk)}" target="_blank" rel="noopener" style="font-size:12px">▶ فتح</a>`:'';
-  const badArts=!artsAllowed(a.t)&&rs.some(id=>{const u=(db.users||[]).find(x=>x.id===id);return u&&lsOf(u)==='arts'});
-  return `<div class="pl-act ${a.t}"><div class="pl-act-t"><span>${a.ic} ${a.lab}</span>${link}${badArts?'<span class="badge r" style="font-size:10px">⚠ فني/ترانيم فقط</span>':''}</div>${txt?`<div class="pl-act-b">${esc(txt)}</div>`:''}${rs.length?`<div class="pl-act-r">${rs.map(id=>plRoleChip(id,20)).join('')}</div>`:'<div class="muted" style="font-size:12px">بدون مسؤول</div>'}</div>`;
+  const badArts=can('cfg')&&!artsAllowed(a.t)&&rs.some(id=>{const u=(db.users||[]).find(x=>x.id===id);return u&&lsOf(u)==='arts'});
+  return `<div class="pl-act ${a.t}"><div class="pl-act-t"><span>${a.ic} ${a.lab}</span>${link}${badArts?'<span class="badge r" style="font-size:10px">⚠ أنشطة فقط</span>':''}</div>${txt?`<div class="pl-act-b">${esc(txt)}</div>`:''}${rs.length?`<div class="pl-act-r">${rs.map(id=>plRoleChip(id,20)).join('')}</div>`:'<div class="muted" style="font-size:12px">بدون مسؤول</div>'}</div>`;
 }
 const planMine=p=>!!(ME&&plActs(p).some(a=>planResp(p,a).includes(ME.id)));
 function plSelHtml(k,d,val,actT){
@@ -3312,7 +3314,7 @@ function planAutoForm(){
   <div class="muted" style="font-size:12.5px;margin:6px 0">تقسيم الخدام الحالي (يُعدَّل من الإعدادات ← المستخدمون):</div>
   ${grp('core','📌 ثابت — الدرس + باقي الأنشطة بنظام دوّار')}
   ${grp('rota','🔄 متغير — واحد فقط أسبوعيًا بأولوية الدرس فقط')}
-  ${grp('arts','🎨 ترانيم أو عمل فني فقط')}
+  ${grp('arts','🎨 خادم أنشطة فقط (ترانيم أو عمل فني في الخطة)')}
   ${grp('none','أخرى — باقي الأنشطة فقط (بدون الدرس)')}
   <label style="display:flex;gap:6px;align-items:center;color:var(--tx);margin:8px 0"><input type="checkbox" id="paCo"> تعيين مسؤول ثانٍ للأنشطة الأخرى أيضًا (غير الدرس)</label>
   <label style="display:flex;gap:6px;align-items:center;color:var(--tx);margin:4px 0"><input type="checkbox" id="paFB"> السماح لخادم متغير إضافي عند غياب أحد الثابتين فقط</label>
