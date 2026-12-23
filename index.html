@@ -337,6 +337,7 @@ body.locked header,body.locked nav,body.locked main{display:none}
 const KEY='youthTracker.v1';
 const DEF_BMSG='سلام ونعمة يا {الاسم} ✝️\nكل سنة وأنت بخير وعيد ميلاد سعيد 🎂🎉\nربنا يبارك سنتك الجديدة ويملاها فرح ونجاح وسلام، ويحققلك كل اللي في قلبك للخير. كلنا في شباب ثانوي بنفرح بيك وبنصليلك 🙏\nشباب ثانوي — جمعية مارمينا، كفر النجار ⛪';
 const DEF_MSG='سلام ونعمة يا {الاسم} ✝️\nمكانك كان فاضي في الاجتماع اللي فات، ووجودك وسطنا بيفرق جدًا 😊\nحابين نطمن عليك، ومستنيينك الجمعة الجاية الساعة 2 بإذن ربنا. بنصلي دايمًا لخيرك ونجاحك 🙏\nشباب ثانوي — جمعية مارمينا، كفر النجار ⛪';
+const DEF_FUPMSG='سلام ونعمة يا {الاسم} ✝️\nمبسوطين جدًا بالتزامك وحضورك الجميل في الاجتماع — بتفرّحنا بوجودك معانا 😊\nبنطمن على أخبارك وبنصلي إن ربنا يبارك وقتك ودراستك ويثبّتك في محبته، ومستنيينك الجمعة الجاية الساعة 2 🙏\nشباب ثانوي — جمعية مارمينا، كفر النجار ⛪';
 let db=load();
 const state={tab:'home',q:'',att:today(),ev:today(),fuF:'pending',repQ:'',gr:'',evOnly:false};
 let bc=null;try{bc=new BroadcastChannel('youthTracker')}catch(e){}
@@ -386,11 +387,11 @@ function fd(s){if(!s)return '';const p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
 const digits=p=>String(p||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g,'');
 function waNum(p){let d=digits(p);if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('01'))d='2'+d;return d}
-function msgFor(s){return (db.settings.msg||DEF_MSG).replace(/\{الاسم\}/g,(s.name||'').split(' ')[0])}
-function contact(s){
+function msgFor(s,kind){const k=kind||((stats(s.id).need||stats(s.id).last==='A')?'A':'P');const tpl=k==='P'?(db.settings.fupmsg||DEF_FUPMSG):(db.settings.msg||DEF_MSG);return tpl.replace(/\{الاسم\}/g,(s.name||'').split(' ')[0])}
+function contact(s,kind){
   if(!can('contact'))return '';
   if(!s.phone)return '<span class="muted">لا يوجد رقم</span>';
-  const n=digits(s.phone),m=encodeURIComponent(msgFor(s));
+  const n=digits(s.phone),m=encodeURIComponent(msgFor(s,kind));
   return `<a class="btn sm" href="tel:${n}">📞 اتصال</a> <a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(s.phone)}?text=${m}">💬 واتساب</a> <a class="btn sm" href="sms:${n}?body=${m}">✉️ SMS</a>`;
 }
 const stu=id=>db.students.find(s=>s.id===id);
@@ -476,7 +477,7 @@ function flat(d){
   {const g=d.gf||{};Object.keys(g.stock||{}).forEach(k=>m['h:st:'+k]=JSON.stringify(g.stock[k]));Object.keys(g.log||{}).forEach(k=>m['h:lg:'+k]=JSON.stringify(g.log[k]));Object.keys(g.occ||{}).forEach(k=>m['h:oc:'+k]=JSON.stringify(g.occ[k]));Object.keys(g.wk||{}).forEach(k=>m['h:wk:'+k]=JSON.stringify(g.wk[k]));Object.keys(g.pts||{}).forEach(dt=>Object.keys(g.pts[dt]).forEach(sid=>m['h:pt:'+dt+':'+sid]=JSON.stringify(g.pts[dt][sid])))}
   Object.keys(d.cash||{}).forEach(k=>m['c:'+k]=JSON.stringify(d.cash[k]));
   Object.keys(d.asg||{}).forEach(ws=>Object.keys(d.asg[ws]).forEach(id=>m['g:'+ws+':'+id]=d.asg[ws][id]));
-  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay','logClr','appUrl','cashU','aaLog','svGone'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
+  ['msg','fupmsg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay','logClr','appUrl','cashU','aaLog','svGone'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
   Object.keys(d.au||{}).forEach(k=>m['d:'+k]=JSON.stringify(d.au[k]));
   Object.keys(d.alum||{}).forEach(k=>m['y:'+k]=JSON.stringify(d.alum[k]));
   Object.keys(d.sv||{}).forEach(dt=>Object.keys(d.sv[dt]).forEach(id=>m['v:'+dt+':'+id]=String(d.sv[dt][id])));
@@ -768,7 +769,7 @@ function vHome0(){
   ${gradeCharts(rows)}
   <div class="g2">
     <div class="card"><h2>⭐ الأعلى تقييمًا</h2>${rankList(topE,r=>hbar(esc(r.s.name),r.e.t,15,'#8e44ad',f1(r.e.t)+'/15'))}</div>
-    <div class="card"><div class="row sp"><h2>⚠ يحتاجون افتقاد</h2>${need.length>1?`<button class="btn sm pri" data-act="gneed">📣 رسالة جماعية</button>`:''}</div>${need.length?need.map(s=>{const t=stats(s.id);return `<div style="padding:7px 0;border-bottom:1px solid var(--bd)"><div class="row sp"><a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a><span class="badge r">${t.consec>=2?t.consec+' غيابات متتالية':'غاب آخر مرة'}</span></div><div class="row" style="margin-top:5px">${contact(s)}<button class="btn sm pri" data-act="goFu">تسجيل افتقاد</button></div></div>`}).join(''):'<div class="empty">لا أحد يحتاج افتقاد حاليًا 👍</div>'}</div>
+    <div class="card"><div class="row sp"><h2>⚠ يحتاجون افتقاد</h2>${need.length>1?`<button class="btn sm pri" data-act="gneed">📣 رسالة جماعية</button>`:''}</div>${need.length?need.map(s=>{const t=stats(s.id);return `<div style="padding:7px 0;border-bottom:1px solid var(--bd)"><div class="row sp"><a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a><span class="badge r">${t.consec>=2?t.consec+' غيابات متتالية':'غاب آخر مرة'}</span></div><div class="row" style="margin-top:5px">${contact(s,'A')}<button class="btn sm pri" data-act="goFu">تسجيل افتقاد</button></div></div>`}).join(''):'<div class="empty">لا أحد يحتاج افتقاد حاليًا 👍</div>'}</div>
   </div>
   ${due.length?`<div class="card"><h2>⏰ متابعات مستحقة</h2>${due.map(f=>{const s=stu(f.sid);return s?`<div class="row sp" style="padding:6px 0;border-bottom:1px solid var(--bd)"><span>${esc(s.name)} — ${esc(f.note||f.result||'')} <span class="badge y">${fd(f.next)}</span></span><span class="row">${contact(s)}<button class="btn sm" data-act="fuDone" data-id="${f.id}">تمت ✓</button></span></div>`:''}).join('')}</div>`:''}`;
 }
@@ -805,7 +806,7 @@ function vAtt(){
   <div class="row noprint"><button class="btn" data-act="allP">الكل حاضر</button><button class="btn dng" data-act="clearAtt">مسح اليوم</button><button class="btn" data-act="dateMgr">🗓 تعديل / حذف التواريخ</button></div></div>
   ${past.length?`<div class="row" style="margin-top:10px"><span class="muted">اجتماعات سابقة:</span>${past.map(x=>`<button class="btn sm" data-act="goAtt" data-d="${x}">${fd(x)}</button>`).join('')}</div>`:''}</div>
   <div class="card">${grChips()}<div class="row" style="margin:8px 0"><span class="badge g">حاضر ${c.P}</span><span class="badge r">غائب ${c.A}</span><span class="badge y">بعذر ${c.E}</span><span class="muted">يُحفظ تلقائيًا • من لم يُسجَّل حضوره يُحسب غائبًا تلقائيًا بعد نهاية اليوم</span>${c.A?`<button class="btn sm pri" data-act="goFu">📞 قائمة الافتقاد (${db.fu.filter(f=>f.open&&myScope(f.sid)).length})</button>`:''}</div>${stack(c)}
-  ${list.length?`<div class="tw"><table>${list.map(s=>{const v=rec[s.id],t=stats(s.id);return `<tr><td>${av(s,34)}<a href="#" data-act="profile" data-id="${s.id}">${esc(s.name)}</a>${aaBadge(state.att,s.id)}${t.need?' <span class="badge r">افتقاد</span>':''}</td><td><span class="tg">${[['P','حاضر'],['A','غائب'],['E','بعذر']].map(([k,l])=>`<button class="${k} ${v===k?'on':''}" data-act="setAtt" data-id="${s.id}" data-v="${k}">${l}</button>`).join('')}</span></td><td class="noprint">${v==='A'?contact(s):''}</td></tr>`}).join('')}</table></div>`:'<div class="empty">أضف الشباب أولًا</div>'}</div>`;
+  ${list.length?`<div class="tw"><table>${list.map(s=>{const v=rec[s.id],t=stats(s.id);return `<tr><td>${av(s,34)}<a href="#" data-act="profile" data-id="${s.id}">${esc(s.name)}</a>${aaBadge(state.att,s.id)}${t.need?' <span class="badge r">افتقاد</span>':''}</td><td><span class="tg">${[['P','حاضر'],['A','غائب'],['E','بعذر']].map(([k,l])=>`<button class="${k} ${v===k?'on':''}" data-act="setAtt" data-id="${s.id}" data-v="${k}">${l}</button>`).join('')}</span></td><td class="noprint">${v==='A'?contact(s,'A'):''}</td></tr>`}).join('')}</table></div>`:'<div class="empty">أضف الشباب أولًا</div>'}</div>`;
 }
 
 function vEval(){
@@ -850,7 +851,7 @@ function vRep(){
 
 /* ---------- group messages ---------- */
 const G={sel:{},who:'student',text:null,track:true,sent:{},smsPending:false};
-const gPresets=()=>[['absent','افتقاد الغياب',db.settings.msg||DEF_MSG,true],['remind','تذكير بالاجتماع','سلام ونعمة يا {الاسم} ✝️\nبنفكّرك باجتماعنا بكرة الجمعة الساعة 2 ⏰\nجهّزنا يوم حلو وكلمة تفيدنا كلنا، مستنيين نشوفك وما تتأخرش! 😊\nشباب ثانوي — جمعية مارمينا، كفر النجار ⛪',false],['free','رسالة عامة','سلام ونعمة يا {الاسم} ✝️\n\nشباب ثانوي — جمعية مارمينا، كفر النجار ⛪',false]];
+const gPresets=()=>[['absent','افتقاد الغياب',db.settings.msg||DEF_MSG,true],['periodic','افتقاد دوري',db.settings.fupmsg||DEF_FUPMSG,true],['remind','تذكير بالاجتماع','سلام ونعمة يا {الاسم} ✝️\nبنفكّرك باجتماعنا بكرة الجمعة الساعة 2 ⏰\nجهّزنا يوم حلو وكلمة تفيدنا كلنا، مستنيين نشوفك وما تتأخرش! 😊\nشباب ثانوي — جمعية مارمينا، كفر النجار ⛪',false],['free','رسالة عامة','سلام ونعمة يا {الاسم} ✝️\n\nشباب ثانوي — جمعية مارمينا، كفر النجار ⛪',false]];
 const gNum=s=>G.who==='parent'?s.parentPhone:s.phone;
 const gFirst=s=>(s.name||'').split(' ')[0];
 const gText=()=>G.text==null?(db.settings.msg||DEF_MSG):G.text;
@@ -902,7 +903,8 @@ function vSetAdmin(){
   return `<div class="card"><h2>الإعدادات</h2><div class="f"><label>اسم الفصل / الاجتماع</label><input id="sCls" value="${esc(db.settings.cls)}"></div>
   <div class="f"><label>اسم النظام (يظهر في العنوان وشاشة الدخول، واتركه فارغًا للاسم التلقائي)</label><input id="sApp" value="${esc(db.settings.appName||'')}" placeholder="${esc('نظام متابعة '+db.settings.cls)}"></div>
   <div class="f"><label>المراحل (كل مرحلة في سطر، بالترتيب من الأصغر إلى الأكبر، والأخيرة تُؤرشف في نهاية العام)</label><textarea id="sGr" rows="4">${esc(GR.join('\n'))}</textarea></div>
-  <div class="f"><label>نص رسالة الافتقاد (استخدم {الاسم} لإدراج الاسم الأول)</label><textarea id="sMsg">${esc(db.settings.msg)}</textarea></div>
+  <div class="f"><label>نص رسالة افتقاد الغياب (استخدم {الاسم} لإدراج الاسم الأول)</label><textarea id="sMsg">${esc(db.settings.msg)}</textarea></div>
+  <div class="f"><label>نص رسالة الافتقاد الدوري — للمواظبين (استخدم {الاسم})</label><textarea id="sFuP">${esc(db.settings.fupmsg||DEF_FUPMSG)}</textarea></div>
   <div class="f"><label>نص رسالة التهنئة بعيد الميلاد (استخدم {الاسم})</label><textarea id="sBm">${esc(db.settings.bmsg||DEF_BMSG)}</textarea></div>
   <div class="f"><label>التذكير بعيد الميلاد قبلها بـ (يوم)</label><input type="number" id="sBd" min="1" max="60" value="${bdWin()}" style="width:110px"></div>
   <button class="btn pri" data-act="saveSet">حفظ الإعدادات</button></div>
@@ -1041,6 +1043,7 @@ document.addEventListener('click',e=>{
       db.settings.appName=$('#sApp')?$('#sApp').value.trim():'';
       db.settings.cls=($('#sCls')?$('#sCls').value.trim():'')||'شباب ثانوي';
       db.settings.msg=($('#sMsg')?$('#sMsg').value.trim():'')||DEF_MSG;
+      db.settings.fupmsg=($('#sFuP')?$('#sFuP').value.trim():'')||DEF_FUPMSG;
       db.settings.bmsg=($('#sBm')?$('#sBm').value.trim():'')||DEF_BMSG;
       db.settings.bd=Math.max(1,Math.min(60,+($('#sBd')&&$('#sBd').value)||14));
       save();applyTheme();toast('تم الحفظ');break;
@@ -1774,7 +1777,7 @@ function vFuMine0(sub){
     const t=stats(s.id),as=k==='A'?absSess(s.id):null;
     const info=k==='A'?`<span class="badge r">🔴 غياب</span>${as?` <span class="muted">غاب يوم ${fd(as)}</span>`:''}${t.consec>=2?` <span class="badge r">${t.consec} غيابات متتالية</span>`:''}`
       :`<span class="badge" style="background:var(--card);color:var(--pr2)">🔵 دوري</span>${t.last==='P'?' <span class="badge g">حضر</span>':''}`;
-    return `<div class="card${k==='A'?' ka':''}" id="ac-${s.id}" style="background:var(--in);margin:8px 0"><div class="row sp"><span><a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a> ${info}</span><span class="row">${contact(s)}</span></div>
+    return `<div class="card${k==='A'?' ka':''}" id="ac-${s.id}" style="background:var(--in);margin:8px 0"><div class="row sp"><span><a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a> ${info}</span><span class="row">${contact(s,k)}</span></div>
     ${lastFuBox(s.id)}
     ${can('fu')?`<div class="fg" style="margin-top:8px"><div><label>الطريقة</label>${meth(s.id)}</div><div><label>${k==='A'?'سبب الغياب / النتيجة':'حالته / ملاحظات'}</label><input id="ar-${s.id}" placeholder="${k==='A'?'مثلًا: كان تعبان / مسافر':'مثلًا: بخير / محتاج زيارة'}"></div><div><label>متابعة قادمة (اختياري)</label><input type="date" id="an-${s.id}"></div></div>
     <div class="row" style="margin-top:8px"><button class="btn pri sm" data-act="asgDone" data-id="${s.id}">تم الافتقاد ✓</button></div>`:''}</div>`};
@@ -2016,7 +2019,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.34.1',APP_DATE='2026-12-23';
+const APP_VER='3.34.2',APP_DATE='2026-12-23';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2246,7 +2249,7 @@ document.addEventListener('click',e=>{
     const s=stu(id);if(!s||!absTask(id)||!myScope(id))return;
     if(a==='absWa'){
       const ph=absPhone(s);if(!ph)return;
-      window.open('https://wa.me/'+waNum(ph)+'?text='+encodeURIComponent(msgFor(s)),'_blank');
+      window.open('https://wa.me/'+waNum(ph)+'?text='+encodeURIComponent(msgFor(s,'A')),'_blank');
     }
     absMarkSent(id);render();absOpen();
   }
@@ -2381,7 +2384,7 @@ function riskOf(sid){
 }
 const RISK_L={3:['🔴','خطر انقطاع','r'],2:['🟠','يحتاج متابعة','y'],1:['🟡','تراجع في الحضور','y']};
 function riskRows(){return sorted().filter(s=>myScope(s.id)).map(s=>({s,r:riskOf(s.id)})).filter(x=>x.r).sort((a,b)=>b.r.L-a.r.L||stats(b.s.id).consec-stats(a.s.id).consec)}
-function riskLine(x){const l=RISK_L[x.r.L];return `<div class="asr"><div style="flex:1;min-width:150px"><a href="#" data-act="profile" data-id="${x.s.id}"><b>${esc(x.s.name)}</b></a> <span class="badge ${l[2]}">${l[0]} ${l[1]}</span><div class="muted" style="font-size:12px">${esc(x.r.why.join(' • '))}</div></div><span class="row">${contact(x.s)}</span></div>`}
+function riskLine(x){const l=RISK_L[x.r.L];return `<div class="asr"><div style="flex:1;min-width:150px"><a href="#" data-act="profile" data-id="${x.s.id}"><b>${esc(x.s.name)}</b></a> <span class="badge ${l[2]}">${l[0]} ${l[1]}</span><div class="muted" style="font-size:12px">${esc(x.r.why.join(' • '))}</div></div><span class="row">${contact(x.s,'A')}</span></div>`}
 function riskCard(){
   if(!can('fu'))return '';
   const R=riskRows();if(!R.length)return '';
