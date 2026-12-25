@@ -1253,7 +1253,7 @@ const ACT_PERM={
   allP:'att',clearAtt:'att',setAtt:'att',
   goFu:'fu',fuNew:'fu',fuSave:'fu',fuClose:'fu',fuDone:'fu',fuDel:'fuDel',
   gneed:'msg',gsel:'msg',gwho:'msg',gpreset:'msg',gwa:'msg',gnext:'msg',gsmsone:'msg',gsms:'msg',gsmslog:'msg',gsmsno:'msg',gcopym:'msg',gcopyn:'msg',greset:'msg',
-  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',lkOpen:'cfg',lkWa:'cfg',lkCopy:'cfg',rmOpen:'cfg',rmWa:'cfg',rmMark:'cfg',rmNext:'cfg',rmCopy:'cfg',gfT:'gift',gfGo:'gift',gfAddOpen:'gift',gfAddGo:'gift',gfAttGiftOpen:'gift',gfAttGiftGo:'gift',gfOccPickP:'gift',gfOccAll:'gift',gfOccNone:'gift',gfAddPickP:'gift',gfLogClearOpen:'cfg',gfLogClearGo:'cfg',gfExpPrint:'gift',gfGive:'gift',gfSheet:'gift',gfOccAdd:'gfOcc',gfStAdd:'gfStk',gfRestock:'gfStk',gfMan:'cfg',gfOccDel:'cfg',gfStDel:'cfg',gfUndo:'cfg',gfBdOne:'gfOcc',gfBdPrt:'gift',gfBdXls:'gift',gfYPrt:'gift',gfYXls:'gift',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
+  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',lkOpen:'cfg',lkWa:'cfg',lkCopy:'cfg',rmOpen:'cfg',rmWa:'cfg',rmMark:'cfg',rmNext:'cfg',rmCopy:'cfg',gfT:'gift',gfGo:'gift',gfAddOpen:'gift',gfAddGo:'gift',gfAttGiftOpen:'gift',gfAttGiftGo:'gift',gfOccPickP:'gift',gfOccPickPM:'gift',gfOccPickPF:'gift',gfOccAll:'gift',gfOccNone:'gift',gfAddPickP:'gift',gfLogClearOpen:'cfg',gfLogClearGo:'cfg',gfExpPrint:'gift',gfGive:'gift',gfSheet:'gift',gfOccAdd:'gfOcc',gfStAdd:'gfStk',gfRestock:'gfStk',gfMan:'cfg',gfOccDel:'cfg',gfStDel:'cfg',gfUndo:'cfg',gfBdOne:'gfOcc',gfBdPrt:'gift',gfBdXls:'gift',gfYPrt:'gift',gfYXls:'gift',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
   mergeG:'stu',ignG:'stu',unIgn:'stu',unIgnAll:'stu',dupMergeForm:'stu',dateMgr:'cfg',dateMove:'cfg',dateDel:'cfg',bgClear:'cfg',bgDef:'cfg',saveSet:'cfg',exp:'cfg',csvStu:'cfg',sample:'cfg',wipe:'cfg',
   syncRules:'cfg',syncGen:'cfg',syncConnect:'cfg',syncPaste:'cfg',syncCode:'cfg',syncOff:'cfg',
   cashAdd:'cash',cashVoid:'cash',cashPrint:'cash',cashCsv:'cash',cashRst:'cash',cashOpen:'cash',cashDel:'cfg'};
@@ -2022,7 +2022,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.35.2',APP_DATE='2026-12-25';
+const APP_VER='3.35.3',APP_DATE='2026-12-25';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2730,13 +2730,13 @@ function gfViewO(M){
   const bds=sorted().filter(s=>s.birth&&s.birth.split('-')[1]===mm).sort((a,b)=>(+a.birth.split('-')[2])-(+b.birth.split('-')[2]));
   const occ=Object.values(g.occ).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
   return `<div class="card" data-gfbox><h3 style="margin-top:0">🎂 أعياد ميلاد ${GF_MN[+mm-1]}</h3>${bds.length?bds.map(s=>`<div class="asr"><div style="flex:1;min-width:150px"><b>${esc(s.name)}</b> <span class="muted">${+s.birth.split('-')[2]}/${+mm}</span></div>${gfChk(s.id,why,gfDone('bd',Y,s.id),'bd')}</div>`).join('')+'':'<div class="empty">لا توجد أعياد ميلاد مسجّلة في هذا الشهر</div>'}${gfGiveBar('bd',Y,why,null,bds.some(s=>!gfDone('bd',Y,s.id)))}</div>
-  ${gfCanGive('occ')?`<div class="card" style="border-right:5px solid var(--ok)"><div class="row sp"><div><h3 style="margin:0 0 4px">🎁 توزيع جماعي على الحاضرين فقط</h3><p class="muted" style="margin:0">يختار تلقائيًا الشباب المسجَّلين <b>حاضر (ح)</b> في التاريخ الذي تحدّده (الافتراضي: اليوم أو آخر اجتماع مسجّل)، ويخصم الكمية بدقة من المخزون ويسجّلها في السجل.</p></div><button class="btn pri" data-act="gfAttGiftOpen">✅ توزيع على الحاضرين</button></div></div>`:''}
+  ${gfCanGive('occ')?`<div class="card" style="border-right:5px solid var(--ok)"><div class="row sp"><div><h3 style="margin:0 0 4px">🎁 توزيع جماعي على الحاضرين فقط</h3><p class="muted" style="margin:0">يختار تلقائيًا الحاضرين <b>(ح)</b> في التاريخ الذي تحدّده، مع إمكانية إضافة <b>أكثر من هدية (بنين + بنات أو للكل)</b> وخصم الكميات بدقة من المخزون.</p></div><button class="btn pri" data-act="gfAttGiftOpen">✅ توزيع على الحاضرين</button></div></div>`:''}
   <div class="card"><h3 style="margin-top:0">🎉 مناسبات (أعياد، ختام، رحلات...)</h3>
   ${can('gfOcc')?`<div class="fg"><div><label>اسم المناسبة</label><input id="gfOn" placeholder="مثلًا: عيد الميلاد المجيد ٢٠٢٧"></div><div><label>التاريخ</label><input type="date" id="gfOd" value="${today()}"></div></div>
   <div style="margin-top:8px"><button class="btn pri" data-act="gfOccAdd">+ إضافة مناسبة</button></div>`:'<span class="muted">عرض فقط</span>'}</div>
-  ${occ.map(o=>{const w=o.n,ad=o.d||today(),attN=sorted().filter(s=>(db.att[ad]||{})[s.id]==='P').length;return `<div class="card" data-gfbox><div class="row sp"><b>${esc(o.n)} <span class="muted">${fd(o.d)}</span></b><button class="btn sm dng" data-act="gfOccDel" data-id="${o.id}">حذف المناسبة</button></div>
-  ${gfCanGive('occ')?`<div class="row" style="margin:8px 0;padding:8px 10px;background:var(--in);border:1px solid var(--bd);border-radius:10px;gap:6px"><label style="margin:0">تاريخ الحضور:</label><input type="date" data-gfad="${o.id}" value="${esc(ad)}"><button class="btn sm pri" data-act="gfOccPickP" data-id="${o.id}">✅ تحديد الحاضرين فقط${attN?' ('+attN+')':''}</button><button class="btn sm" data-act="gfOccAll">الكل</button><button class="btn sm" data-act="gfOccNone">إلغاء الكل</button></div>`:''}
-  ${sorted().map(s=>`<div class="asr"><div style="flex:1;min-width:150px">${esc(s.name)} ${(db.att[ad]||{})[s.id]==='P'?'<span class="badge g">حاضر</span>':''}</div>${gfChk(s.id,w,gfDone('occ',o.id,s.id),'occ')}</div>`).join('')}${gfGiveBar('occ',o.id,w,null,sorted().some(s=>!gfDone('occ',o.id,s.id)))}</div>`}).join('')}`;
+  ${occ.map(o=>{const w=o.n,ad=o.d||today(),att=db.att[ad]||{},allS=sorted(),attP=allS.filter(s=>att[s.id]==='P'),attM=attP.filter(s=>s.sex==='M').length,attF=attP.filter(s=>s.sex==='F').length;return `<div class="card" data-gfbox><div class="row sp"><b>${esc(o.n)} <span class="muted">${fd(o.d)}</span></b><button class="btn sm dng" data-act="gfOccDel" data-id="${o.id}">حذف المناسبة</button></div>
+  ${gfCanGive('occ')?`<div class="row" style="margin:8px 0;padding:8px 10px;background:var(--in);border:1px solid var(--bd);border-radius:10px;gap:6px"><label style="margin:0">تاريخ الحضور:</label><input type="date" data-gfad="${o.id}" value="${esc(ad)}"><button class="btn sm pri" data-act="gfOccPickP" data-id="${o.id}">✅ الحاضرون${attP.length?' ('+attP.length+')':''}</button><button class="btn sm" data-act="gfOccPickPM" data-id="${o.id}">👦 بنين${attM?' ('+attM+')':''}</button><button class="btn sm" data-act="gfOccPickPF" data-id="${o.id}">👧 بنات${attF?' ('+attF+')':''}</button><button class="btn sm" data-act="gfOccAll">الكل</button><button class="btn sm" data-act="gfOccNone">إلغاء الكل</button></div>`:''}
+  ${allS.map(s=>`<div class="asr"><div style="flex:1;min-width:150px">${esc(s.name)} ${s.sex==='M'?'<span class="badge">بنين</span>':s.sex==='F'?'<span class="badge">بنات</span>':''} ${att[s.id]==='P'?'<span class="badge g">حاضر</span>':''}</div>${gfChk(s.id,w,gfDone('occ',o.id,s.id),'occ')}</div>`).join('')}${gfGiveBar('occ',o.id,w,null,allS.some(s=>!gfDone('occ',o.id,s.id)))}</div>`}).join('')}`;
 }
 
 /* 4) المخزون */
@@ -2915,60 +2915,170 @@ function gfCard(){
 /* الأحداث */
 let GF_ADD=null;
 const gfDefAttD=()=>db.att&&db.att[today()]&&Object.keys(db.att[today()]).length?today():(sessions().slice(-1)[0]||today());
+let GF_ROWS=[];
+const gfGrpLbl=grp=>grp==='M'?'بنين':grp==='F'?'بنات':grp==='U'?'غير محدد':'الكل';
+const gfMatchGrp=(s,grp)=>grp==='all'||(grp==='M'&&s.sex==='M')||(grp==='F'&&s.sex==='F')||(grp==='U'&&s.sex!=='M'&&s.sex!=='F');
+const gfSexBadge=s=>s.sex==='M'?'<span class="badge">بنين</span>':s.sex==='F'?'<span class="badge">بنات</span>':'<span class="badge y">غير محدد</span>';
+function gfAttGiftRowsUpd(){
+  const wrap=$('#gfGRows');if(!wrap)return;
+  const st=gfStock().filter(x=>(+x.q||0)>0);
+  const g=gfDb(),d=($('#gfGDate')||{}).value||today(),att=db.att[d]||{};
+  const hasAtt=Object.keys(att).length>0;
+  const allP=sorted().filter(s=>att[s.id]==='P');
+  const hasU=allP.some(s=>s.sex!=='M'&&s.sex!=='F');
+  if(!GF_ROWS.length&&st.length)GF_ROWS=[{gid:st[0].id,grp:'all'}];
+  GF_ROWS.forEach(r=>{if(!g.stock[r.gid]||(+g.stock[r.gid].q||0)<=0)r.gid=st[0]?st[0].id:''});
+  wrap.innerHTML=GF_ROWS.map((r,i)=>{
+    const gOpts=st.map(x=>`<option value="${x.id}" ${x.id===r.gid?'selected':''}>${esc(x.n)} (متاح ${x.q}${x.pr?' • '+gfMoney(x.pr):''})</option>`).join('');
+    const tOpts=[['all','الكل'],['M','بنين'],['F','بنات']].concat((hasU||r.grp==='U')?[['U','غير محدد الجنس']]:[]).map(([v,l])=>`<option value="${v}" ${v===r.grp?'selected':''}>${l}</option>`).join('');
+    return `<div class="row" data-gfrow-i="${i}" style="gap:6px;padding:7px 8px;border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:6px;align-items:center">
+      <span class="badge">${i+1}</span>
+      <select class="gfRG" data-i="${i}" style="flex:2;min-width:150px">${gOpts}</select>
+      <select class="gfRT" data-i="${i}" style="flex:1;min-width:110px">${tOpts}</select>
+      <span class="badge" data-gfrow-c="${i}">0</span>
+      ${GF_ROWS.length>1?`<button type="button" class="btn sm dng" data-gfrow-del="${i}" title="حذف الهدية">✕</button>`:''}
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('.gfRG').forEach(el=>el.onchange=()=>{GF_ROWS[+el.dataset.i].gid=el.value;gfAttGiftTotals()});
+  wrap.querySelectorAll('.gfRT').forEach(el=>el.onchange=()=>{GF_ROWS[+el.dataset.i].grp=el.value;gfAttGiftTotals()});
+  wrap.querySelectorAll('[data-gfrow-del]').forEach(el=>el.onclick=()=>{GF_ROWS.splice(+el.dataset.gfrowDel,1);gfAttGiftRowsUpd()});
+  if(hasAtt)gfAttGiftTotals();
+}
+function gfAttGiftTotals(){
+  const goBtn=$('#gfGGoBtn'),c=$('#gfGCnt'),tEl=$('#gfGTot'),stkWrap=$('#gfGStkSum'),w=$('#gfGWarn'),uW=$('#gfGUnmWarn');
+  const g=gfDb();
+  const selIds=[...document.querySelectorAll('.gfAttSel:checked')].map(x=>x.value);
+  const selStu=selIds.map(id=>stu(id)).filter(Boolean);
+  const needByG={};let totalGifts=0,anyRow=false;
+  const matchedSet=new Set(),seenPair=new Set();
+  GF_ROWS.forEach((r,i)=>{
+    const ms=selStu.filter(s=>{
+      if(!gfMatchGrp(s,r.grp))return false;
+      matchedSet.add(s.id);
+      if(!r.gid)return false;
+      const pk=s.id+'|'+r.gid;if(seenPair.has(pk))return false;
+      seenPair.add(pk);return true;
+    });
+    const it=g.stock[r.gid];
+    if(r.gid){needByG[r.gid]=(needByG[r.gid]||0)+ms.length;if(ms.length)anyRow=true}
+    totalGifts+=ms.length;
+    const rc=document.querySelector(`[data-gfrow-c="${i}"]`);
+    if(rc){
+      const av=it?(+it.q||0):0;
+      const ov=it&&needByG[r.gid]>av;
+      rc.textContent=ms.length+' هدية';
+      rc.className='badge '+(ov?'r':ms.length?'g':'');
+    }
+  });
+  if(c)c.textContent='المحدّد: '+selStu.length;
+  if(tEl)tEl.textContent='إجمالي الهدايا: '+totalGifts;
+  const bad=[];
+  const stkBadges=Object.keys(needByG).map(gid=>{
+    const it=g.stock[gid],av=it?(+it.q||0):0,nd=needByG[gid];
+    const ok=it&&nd<=av;
+    if(!ok)bad.push(`${it?it.n:'هدية'} (مطلوب ${nd} / متاح ${av})`);
+    return `<span class="badge ${ok?'g':'r'}">${esc(it?it.n:'هدية')}: ${nd} / ${av} متاح</span>`;
+  });
+  if(stkWrap)stkWrap.innerHTML=stkBadges.join(' ');
+  if(w){
+    w.style.display=bad.length?'':'none';
+    w.textContent='⚠ المخزون غير كافٍ: '+bad.join(' • ')+' — قلّل التحديد أو عدّل الهدايا أو ورّد كمية إضافية.';
+  }
+  const unm=selStu.filter(s=>!matchedSet.has(s.id));
+  if(uW){
+    const showU=unm.length>0&&GF_ROWS.length>0;
+    uW.style.display=showU?'':'none';
+    if(showU)uW.textContent='ℹ يوجد '+unm.length+' من الحاضرين المحدّدين غير مشمولين بأي هدية (تحقّق من تحديد الجنس أو أضف هدية للكل/غير محدد): '+unm.slice(0,5).map(s=>s.name).join('، ')+(unm.length>5?'...':'');
+  }
+  if(goBtn)goBtn.disabled=!(anyRow&&totalGifts>0&&!bad.length);
+}
 function gfAttGiftDraw(){
-  const dEl=$('#gfGDate'),body=$('#gfGBody'),gEl=$('#gfGGift'),goBtn=$('#gfGGoBtn');
+  const dEl=$('#gfGDate'),body=$('#gfGBody'),goBtn=$('#gfGGoBtn');
   if(!dEl||!body)return;
   const d=dEl.value||today(),att=db.att[d]||{},all=sorted();
   const hasAtt=Object.keys(att).length>0;
   const P=all.filter(s=>att[s.id]==='P'),A=all.filter(s=>att[s.id]==='A').length,E=all.filter(s=>att[s.id]==='E').length;
-  const g=gfDb(),it=gEl?g.stock[gEl.value]:null,avail=it?(+it.q||0):0;
+  const pM=P.filter(s=>s.sex==='M').length,pF=P.filter(s=>s.sex==='F').length,pU=P.length-pM-pF;
+  gfAttGiftRowsUpd();
   if(!hasAtt){
     body.innerHTML=`<div class="nb warn" style="width:100%;justify-content:center;padding:10px;border-radius:10px">⚠ لا يوجد حضور مسجّل بتاريخ ${fd(d)} — اختر تاريخ اجتماع مسجّل أو سجّل الحضور أولًا من تبويب «الحضور».</div>`;
     if(goBtn)goBtn.disabled=true;
     return;
   }
-  const listHtml=P.length?P.map(s=>`<label class="asr" style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" class="gfAttSel" value="${s.id}" checked> <b>${esc(s.name)}</b> ${typeof grBadge2==='function'?grBadge2(s):grBadge(s)}</label>`).join(''):'<div class="empty">لا يوجد حاضرون (ح) مسجّلون في هذا التاريخ</div>';
-  body.innerHTML=`<div class="row" style="gap:6px;margin:8px 0"><span class="badge g">حاضرون: ${P.length}</span><span class="badge r">غياب: ${A}</span><span class="badge y">بعذر: ${E}</span><span class="badge" id="gfGCnt">المحدّد: ${P.length}</span>${it?`<span class="badge ${P.length>avail?'r':'g'}" id="gfGStk">المتاح بالمخزون: ${avail}</span>`:''}</div>
-  <div id="gfGWarn" class="nb bad" style="width:100%;justify-content:center;padding:7px;border-radius:10px;margin-bottom:6px;${it&&P.length>avail?'':'display:none'}">⚠ عدد المحدّدين (${P.length}) أكبر من المتاح بالمخزون (${avail}) — قلّل التحديد أو ورّد كمية إضافية.</div>
-  <div class="row" style="gap:6px;margin-bottom:6px"><button type="button" class="btn sm" id="gfGAll">تحديد كل الحاضرين</button><button type="button" class="btn sm" id="gfGNone">إلغاء الكل</button></div>
-  <div style="max-height:40vh;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:4px 10px;background:var(--card)">${listHtml}</div>`;
-  const upd=()=>{
-    const n=document.querySelectorAll('.gfAttSel:checked').length;
-    const c=$('#gfGCnt'),w=$('#gfGWarn'),stB=$('#gfGStk'),curIt=gEl?gfDb().stock[gEl.value]:null,avN=curIt?(+curIt.q||0):0;
-    if(c)c.textContent='المحدّد: '+n;
-    if(stB){stB.textContent='المتاح بالمخزون: '+avN;stB.className='badge '+(n>avN?'r':'g')}
-    if(w){w.style.display=curIt&&n>avN?'':'none';w.textContent='⚠ عدد المحدّدين ('+n+') أكبر من المتاح بالمخزون ('+avN+') — قلّل التحديد أو ورّد كمية إضافية.'}
-    if(goBtn)goBtn.disabled=!(n>0&&curIt&&n<=avN);
-  };
-  body.querySelectorAll('.gfAttSel').forEach(x=>x.addEventListener('change',upd));
-  const bA=$('#gfGAll'),bN=$('#gfGNone');
-  if(bA)bA.onclick=()=>{body.querySelectorAll('.gfAttSel').forEach(x=>x.checked=true);upd()};
-  if(bN)bN.onclick=()=>{body.querySelectorAll('.gfAttSel').forEach(x=>x.checked=false);upd()};
-  upd();
+  const listHtml=P.length?P.map(s=>`<label class="asr" style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" class="gfAttSel" data-sex="${esc(s.sex||'')}" value="${s.id}" checked> <b>${esc(s.name)}</b> ${gfSexBadge(s)} ${typeof grBadge2==='function'?grBadge2(s):grBadge(s)}</label>`).join(''):'<div class="empty">لا يوجد حاضرون (ح) مسجّلون في هذا التاريخ</div>';
+  body.innerHTML=`<div class="row" style="gap:6px;margin:8px 0">
+    <span class="badge g">حاضرون: ${P.length}</span>
+    <span class="badge">👦 بنين: ${pM}</span>
+    <span class="badge">👧 بنات: ${pF}</span>
+    ${pU?`<span class="badge y">غير محدد الجنس: ${pU}</span>`:''}
+    <span class="badge r">غياب: ${A}</span>
+    <span class="badge y">بعذر: ${E}</span>
+    <span class="badge" id="gfGCnt">المحدّد: ${P.length}</span>
+    <span class="badge g" id="gfGTot">إجمالي الهدايا: 0</span>
+  </div>
+  <div id="gfGStkSum" class="row" style="gap:6px;margin:0 0 6px"></div>
+  <div id="gfGWarn" class="nb bad" style="width:100%;justify-content:center;padding:7px;border-radius:10px;margin-bottom:6px;display:none"></div>
+  <div id="gfGUnmWarn" class="nb warn" style="width:100%;justify-content:center;padding:7px;border-radius:10px;margin-bottom:6px;display:none"></div>
+  <div class="row" style="gap:6px;margin-bottom:6px">
+    <button type="button" class="btn sm" id="gfGAll">تحديد كل الحاضرين</button>
+    <button type="button" class="btn sm" id="gfGM">👦 بنين فقط</button>
+    <button type="button" class="btn sm" id="gfGF">👧 بنات فقط</button>
+    <button type="button" class="btn sm" id="gfGNone">إلغاء الكل</button>
+  </div>
+  <div style="max-height:34vh;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:4px 10px;background:var(--card)">${listHtml}</div>`;
+  body.querySelectorAll('.gfAttSel').forEach(x=>x.addEventListener('change',gfAttGiftTotals));
+  const bA=$('#gfGAll'),bM=$('#gfGM'),bF=$('#gfGF'),bN=$('#gfGNone');
+  if(bA)bA.onclick=()=>{body.querySelectorAll('.gfAttSel').forEach(x=>x.checked=true);gfAttGiftTotals()};
+  if(bM)bM.onclick=()=>{body.querySelectorAll('.gfAttSel').forEach(x=>x.checked=x.dataset.sex==='M');gfAttGiftTotals()};
+  if(bF)bF.onclick=()=>{body.querySelectorAll('.gfAttSel').forEach(x=>x.checked=x.dataset.sex==='F');gfAttGiftTotals()};
+  if(bN)bN.onclick=()=>{body.querySelectorAll('.gfAttSel').forEach(x=>x.checked=false);gfAttGiftTotals()};
+  gfAttGiftTotals();
 }
 function gfAttGiftOpen(){
   if(!gfCanGive('occ')){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
   const st=gfStock().filter(x=>(+x.q||0)>0);
   if(!st.length){toast('لا توجد هدايا متاحة في المخزون — أضفها أولًا من تبويب المخزون');return}
+  GF_ROWS=[{gid:st[0].id,grp:'all'}];
   const d0=gfDefAttD(),ss=sessions().slice(-12).reverse();
   const sOpts=ss.map(d=>{const att=db.att[d]||{};const p=Object.values(att).filter(v=>v==='P').length;return `<option value="${d}" ${d===d0?'selected':''}>${fd(d)} — ${p} حاضر</option>`}).join('');
   openM(`<div class="row sp"><h2 style="margin:0">🎁 توزيع هدايا جماعية على الحاضرين فقط</h2><button class="btn sm" data-act="closeM">✕</button></div>
-  <p class="muted" style="margin:6px 0">يُختار الحاضرون تلقائيًا من سجل الحضور، وتُخصم الكمية مباشرة من المخزون وتُسجَّل باسم المناسبة وتاريخها.</p>
+  <p class="muted" style="margin:6px 0">يُختار الحاضرون تلقائيًا من سجل الحضور، ويمكنك إضافة <b>أكثر من هدية</b> (للكل أو <b>بنين + بنات</b> منفصلين) وخصم كل الكميات بدقة من المخزون.</p>
   <div class="fg">
     <div><label>اختر اجتماع مسجّل</label><select id="gfGPick"><option value="">— أو حدّد تاريخًا يدويًا —</option>${sOpts}</select></div>
     <div><label>تاريخ الحضور / التوزيع</label><input type="date" id="gfGDate" value="${esc(d0)}"></div>
-    <div><label>الهدية من المخزون</label><select id="gfGGift">${st.map(x=>`<option value="${x.id}">${esc(x.n)} (متاح ${x.q}${x.pr?' • '+gfMoney(x.pr):''})</option>`).join('')}</select></div>
     <div><label>اسم المناسبة / السبب</label><input id="gfGWhy" value="هدية جماعية للحاضرين" maxlength="60"></div>
+  </div>
+  <div style="margin-top:10px;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--in)">
+    <div class="row sp" style="margin-bottom:8px;gap:6px">
+      <b>🎁 الهدايا الموزّعة</b>
+      <div class="row" style="gap:6px">
+        <button type="button" class="btn sm" id="gfGSplit">👦 بنين + 👧 بنات</button>
+        <button type="button" class="btn sm pri" id="gfGAddRow">+ إضافة هدية أخرى</button>
+      </div>
+    </div>
+    <div id="gfGRows"></div>
   </div>
   <div id="gfGBody" style="margin-top:8px"></div>
   <div class="row" style="margin-top:12px"><button class="btn pri" id="gfGGoBtn" data-act="gfAttGiftGo">🎁 تسليم للحاضرين وخصم من المخزون</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
-  const gp=$('#gfGPick'),gd=$('#gfGDate'),gg=$('#gfGGift');
+  const gp=$('#gfGPick'),gd=$('#gfGDate'),bSp=$('#gfGSplit'),bAd=$('#gfGAddRow');
   if(gp)gp.onchange=()=>{if(gp.value&&gd){gd.value=gp.value;gfAttGiftDraw()}};
   if(gd)gd.onchange=()=>{if(gp)gp.value=ss.includes(gd.value)?gd.value:'';gfAttGiftDraw()};
-  if(gg)gg.onchange=gfAttGiftDraw;
+  if(bSp)bSp.onclick=()=>{
+    const cur=gfStock().filter(x=>(+x.q||0)>0);if(!cur.length)return;
+    const gM=cur[0].id,gF=(cur[1]||cur[0]).id;
+    GF_ROWS=[{gid:gM,grp:'M'},{gid:gF,grp:'F'}];
+    gfAttGiftRowsUpd();
+  };
+  if(bAd)bAd.onclick=()=>{
+    const cur=gfStock().filter(x=>(+x.q||0)>0);if(!cur.length)return;
+    const used=new Set(GF_ROWS.map(r=>r.gid));
+    const nxt=(cur.find(x=>!used.has(x.id))||cur[0]).id;
+    GF_ROWS.push({gid:nxt,grp:'all'});
+    gfAttGiftRowsUpd();
+  };
   gfAttGiftDraw();
 }
-const GF_ACTS=new Set(['gfAddOpen','gfAddGo','gfAttGiftOpen','gfAttGiftGo','gfOccPickP','gfOccAll','gfOccNone','gfAddPickP','gfLogClearOpen','gfLogClearGo','gfExpPrint','gfT','gfGo','gfGive','gfSheet','gfOccAdd','gfOccDel','gfStAdd','gfRestock','gfStDel','gfUndo','gfMan','gfBdOne','gfBdPrt','gfBdXls','gfYPrt','gfYXls','gfYV','gfYAll','gfYS','gfNPrt','gfNXls']);
+const GF_ACTS=new Set(['gfAddOpen','gfAddGo','gfAttGiftOpen','gfAttGiftGo','gfOccPickP','gfOccPickPM','gfOccPickPF','gfOccAll','gfOccNone','gfAddPickP','gfLogClearOpen','gfLogClearGo','gfExpPrint','gfT','gfGo','gfGive','gfSheet','gfOccAdd','gfOccDel','gfStAdd','gfRestock','gfStDel','gfUndo','gfMan','gfBdOne','gfBdPrt','gfBdXls','gfYPrt','gfYXls','gfYV','gfYAll','gfYS','gfNPrt','gfNXls']);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t||!GF_ACTS.has(t.dataset.act))return;
   if(secOn()&&!ME)return;const a=t.dataset.act,id=t.dataset.id,g=gfDb();
@@ -3010,20 +3120,63 @@ document.addEventListener('click',e=>{
   else if(a==='gfGo'){state.tab='gift';render()}
   else if(a==='gfAttGiftOpen'){gfAttGiftOpen()}
   else if(a==='gfAttGiftGo'){
-    const d=($('#gfGDate')||{}).value||today(),gid=($('#gfGGift')||{}).value,why=(($('#gfGWhy')||{}).value||'').trim()||'هدية جماعية للحاضرين';
+    if(!gfCanGive('occ')){toast('🔒 ليس لديك صلاحية لهذا الإجراء');return}
+    const d=($('#gfGDate')||{}).value||today(),why=(($('#gfGWhy')||{}).value||'').trim()||'هدية جماعية للحاضرين';
     const ids=[...document.querySelectorAll('.gfAttSel:checked')].map(x=>x.value);
     if(!ids.length){toast('اختر اسمًا واحدًا على الأقل');return}
+    const rows=GF_ROWS.filter(r=>r&&r.gid&&g.stock[r.gid]);
+    if(!rows.length){toast('أضف هدية واحدة على الأقل من المخزون');return}
     if(!g.occ)g.occ={};
     let occRec=Object.values(g.occ).find(o=>o.d===d&&o.n.trim()===why),created=false;
+    const plan=[];const needByG={};const seenPair=new Set();
+    rows.forEach(r=>{
+      const it=g.stock[r.gid];
+      const lbl=gfGrpLbl(r.grp);
+      const todo=ids.filter(sid=>{
+        const s=stu(sid);if(!s||!gfMatchGrp(s,r.grp))return false;
+        const pk=sid+'|'+r.gid;if(seenPair.has(pk))return false;
+        if(occRec&&Object.values(g.log).some(x=>x.k==='occ'&&x.m===occRec.id&&x.sid===sid&&x.gid===r.gid))return false;
+        seenPair.add(pk);return true;
+      });
+      if(todo.length){
+        needByG[r.gid]=(needByG[r.gid]||0)+todo.length;
+        plan.push({gid:r.gid,it,grp:r.grp,lbl,todo,whyFull:r.grp==='all'?why:(why+' ('+lbl+')')});
+      }
+    });
+    if(!plan.length){toast('لا يوجد مستحقون جدد للتسليم (ربما استلموا نفس الهدية في هذه المناسبة بالفعل)');return}
+    for(const gid of Object.keys(needByG)){
+      const it=g.stock[gid],av=+it.q||0;
+      if(av<needByG[gid]){toast('المخزون غير كافٍ من «'+it.n+'»: مطلوب '+needByG[gid]+' والمتاح '+av);return}
+    }
+    const total=plan.reduce((s,p)=>s+p.todo.length,0);
+    const sumTxt=plan.map(p=>'• '+p.it.n+' — '+p.lbl+' ('+p.todo.length+')').join('\n');
+    if(!confirm('تأكيد تسليم '+total+' هدية بتاريخ '+fd(d)+' لمناسبة «'+why+'»:\n'+sumTxt+'\nسيتم الخصم مباشرة من المخزون؟'))return;
+    snapBefore('تسليم هدايا جماعية');
     if(!occRec){const oid=uid();occRec=g.occ[oid]={id:oid,n:why,d};created=true}
-    if(gfGive('occ',occRec.id,ids,gid,why,d))closeM();
-    else if(created)delete g.occ[occRec.id];
+    const outNames=[],lowNames=[];
+    plan.forEach(p=>{
+      p.todo.forEach(sid=>{
+        const lid=uid();
+        g.log[lid]={id:lid,d,sid,nm:stu(sid).name,k:'occ',m:occRec.id,gid:p.gid,g:p.it.n,v:+p.it.pr||0,why:p.whyFull,by:ME?ME.name:''};
+        p.it.q=(+p.it.q||0)-1;
+      });
+    });
+    Object.keys(needByG).forEach(gid=>{
+      const it=g.stock[gid];if(!it)return;
+      if((+it.q||0)<=0)outNames.push(it.n);
+      else if((+it.q||0)<=(+it.low||0))lowNames.push(it.n);
+    });
+    logEv('تسليم هدايا جماعية ('+plan.length+' صنف): '+total);
+    if(outNames.length){gfPrune();logEv('نفدت الهدايا وحُذفت من المخزون: '+outNames.join('، '))}
+    save();closeM();render();
+    toast('تم تسجيل تسليم '+total+' هدية ('+plan.length+' صنف) ✓'+(outNames.length?' — نفدت: '+outNames.join('، '):'')+(lowNames.length?' — ⚠ منخفض: '+lowNames.join('، '):''));
   }
-  else if(a==='gfOccPickP'&&box){
+  else if((a==='gfOccPickP'||a==='gfOccPickPM'||a==='gfOccPickPF')&&box){
     const dEl=box.querySelector('[data-gfad]'),d=dEl&&dEl.value?dEl.value:today(),att=db.att[d]||{};
     if(!Object.keys(att).length){toast('⚠ لا يوجد حضور مسجّل بتاريخ '+fd(d));return}
-    let n=0;box.querySelectorAll('.gfSel').forEach(cb=>{const ok=att[cb.value]==='P';cb.checked=ok;if(ok)n++});
-    toast(n?'تم تحديد '+n+' حاضر فقط بتاريخ '+fd(d)+' ✓':'لا يوجد حاضرون (ح) بهذا التاريخ');
+    const wantSex=a==='gfOccPickPM'?'M':a==='gfOccPickPF'?'F':'';
+    let n=0;box.querySelectorAll('.gfSel').forEach(cb=>{const s=stu(cb.value);const ok=att[cb.value]==='P'&&(!wantSex||(s&&s.sex===wantSex));cb.checked=ok;if(ok)n++});
+    toast(n?'تم تحديد '+n+(wantSex==='M'?' من البنين الحاضرين':wantSex==='F'?' من البنات الحاضرات':' حاضر فقط')+' بتاريخ '+fd(d)+' ✓':'لا يوجد مطابقون بهذا التاريخ');
   }
   else if(a==='gfOccAll'&&box){box.querySelectorAll('.gfSel').forEach(cb=>cb.checked=true)}
   else if(a==='gfOccNone'&&box){box.querySelectorAll('.gfSel').forEach(cb=>cb.checked=false)}
@@ -4070,7 +4223,7 @@ gfViewL=function(){
   const st=gfStock().filter(x=>(+x.q||0)>0);
   const manCard=!can('cfg')?'<span class="muted">لأمين المرحلة فقط</span>':st.length?'<div data-gfbox><div class="fg"><div><label>الشاب</label><select id="gfMs">'+sorted().map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><div><label>الهدية</label><select class="gfG">'+st.map(x=>'<option value="'+x.id+'">'+esc(x.n)+' (متاح '+x.q+')</option>').join('')+'</select></div><div><label>النوع</label><select id="gfMk"><option value="man">يدوي (عام)</option><option value="att">مواظبة شهر</option><option value="pts">نقاط شهر</option></select></div><div id="gfMmW" style="display:none"><label>عن شهر</label><input type="month" id="gfMm" value="'+gfMonM()+'"></div><div><label>السبب / ملاحظة</label><input id="gfMw" placeholder="اختياري"></div></div><div style="margin-top:8px"><button class="btn pri" data-act="gfMan">🎁 تسجيل</button></div></div>':'<span class="muted">أضف هدايا للمخزون أولًا (أو استخدم «تأكيد تم التسليم» من صفحة مواظبة الشهر)</span>';
   const tbl=list.length?'<div class="tw"><table><tr><th>التاريخ</th><th>النوع</th><th>الشاب</th><th>الهدية</th><th>القيمة</th><th>التفاصيل</th><th></th></tr>'+list.map(x=>'<tr><td>'+fd(x.d)+'</td><td><span class="badge">'+(GF_K[x.k]||x.k)+(x.m&&x.k==='att'?' • '+gfMName(x.m):'')+'</span></td><td>'+(x.k==='in'?'—':esc(x.nm))+'</td><td>'+esc(x.g)+(x.k==='in'?' (+'+(+x.n||0)+')':'')+'</td><td>'+(x.k==='in'?((+x.pr||0)?gfMoney((+x.n||0)*(+x.pr||0)):'—'):((+x.v||0)?gfMoney(x.v):'—'))+'</td><td class="muted">'+esc(x.why||'')+(x.by?' • '+esc(x.by):'')+'</td><td><button class="btn sm dng" data-act="gfUndo" data-id="'+x.id+'">تراجع</button></td></tr>').join('')+'</table></div>':'<div class="empty">لا توجد سجلات بعد</div>';
-  return (st.length&&gfCanGive('occ')?'<div class="card" style="border-right:5px solid var(--ok)"><div class="row sp"><div><b>🎁 توزيع جماعي على الحاضرين فقط</b><div class="muted">اختيار الحاضرين تلقائيًا بتاريخ اليوم أو أي اجتماع مسجّل وخصم الهدايا من المخزون.</div></div><button class="btn pri" data-act="gfAttGiftOpen">✅ توزيع على الحاضرين</button></div></div>':'')
+  return (st.length&&gfCanGive('occ')?'<div class="card" style="border-right:5px solid var(--ok)"><div class="row sp"><div><b>🎁 توزيع جماعي على الحاضرين فقط</b><div class="muted">اختيار الحاضرين تلقائيًا مع إمكانية إضافة أكثر من هدية (بنين + بنات أو للكل) وخصمها من المخزون.</div></div><button class="btn pri" data-act="gfAttGiftOpen">✅ توزيع على الحاضرين</button></div></div>':'')
     +'<div class="card"><h3 style="margin-top:0">تسجيل هدية يدوية</h3>'+manCard+'</div>'
     +'<div class="card"><div class="row sp"><h3 style="margin:0">سجل الهدايا</h3>'+(can('cfg')?'<button class="btn sm dng" data-act="gfLogClearOpen">🗑 مسح السجل</button>':'')+'<select id="gfLK"><option value="">كل الأنواع</option>'+Object.keys(GF_K).map(k=>'<option value="'+k+'" '+(f===k?'selected':'')+'>'+GF_K[k]+'</option>').join('')+'</select></div>'+tbl+'</div>';
 };
