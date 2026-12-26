@@ -1,6 +1,10 @@
 {
   "rules": {
-    "admins": { "$uid": { ".read": "auth != null && auth.uid === $uid" } },
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
     "members": {
       ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
       "$uid": {
@@ -29,7 +33,7 @@
     "youth": {
       "$room": {
         ".read": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('members/' + auth.uid).val() === true)",
-        ".write": "auth != null && ((root.child('admins/' + auth.uid).val() === true) || (root.child('members/' + auth.uid).val() === true && newData.exists()))"
+        ".write": "auth != null && ((root.child('admins/' + auth.uid).val() === true) || (root.child('members/' + auth.uid).val() === true && newData.exists() && (newData.child('k').exists() || !data.child('k').exists())))"
       }
     }
   }

@@ -559,7 +559,8 @@ async function syncNow(){
     const hd=(await fb('/heads'))||{};
     let base={};try{base=JSON.parse(localStorage.getItem(BK))||{}}catch(e){}
     const pull=needPull(hd);let rf=base;
-    if(pull){rf={};const raw=(await fb('/k'))||{};for(const id in raw){const e=await decO(raw[id]);rf[e.k]=e.v}}
+    if(pull){rf={};const raw=(await fb('/k'))||{};for(const id in raw){const e=await decO(raw[id]);rf[e.k]=e.v}
+      if(!Object.keys(rf).length&&Object.keys(base).length)throw new Error('بيانات السحابة فارغة على غير المتوقع — أُوقفت المزامنة لحماية بيانات الجهاز. خذ نسخة احتياطية وأبلغ أمين المرحلة')}
     const lf=flat(db),mf=merge3(base,lf,rf);
     if(!sameMap(mf,lf))applyFlat(mf);
     const patch={};let n=0;
@@ -589,7 +590,7 @@ async function syncFpFill(){
   try{el.textContent=await fpHex(SYNC.room,SYNC.pass)}catch(e){el.textContent='—'}
 }
 function syncCodeOf(){return 'YT1.'+btoa(unescape(encodeURIComponent(JSON.stringify({u:SYNC.url,r:SYNC.room,p:SYNC.pass}))))}
-const SYNC_RULES='{"rules":{".read":false,".write":false,"youth":{"$room":{".read":true,".write":true}}}}';
+const SYNC_RULES=`{"rules":{"admins":{"$uid":{".read":"auth != null && auth.uid === $uid"}},"members":{".read":"auth != null && root.child('admins/' + auth.uid).val() === true","$uid":{".read":"auth != null && auth.uid === $uid",".write":"auth != null && root.child('admins/' + auth.uid).val() === true"}},"memberInfo":{".read":"auth != null && root.child('admins/' + auth.uid).val() === true",".write":"auth != null && root.child('admins/' + auth.uid).val() === true"},"pending":{".read":"auth != null && root.child('admins/' + auth.uid).val() === true","$uid":{".read":"auth != null && auth.uid === $uid",".write":"auth != null && (auth.uid === $uid || root.child('admins/' + auth.uid).val() === true)",".validate":"newData.hasChildren(['email', 't'])"}},"profiles":{"$uid":{".read":"auth != null && auth.uid === $uid",".write":"auth != null && auth.uid === $uid"}},"youth":{"$room":{".read":"auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('members/' + auth.uid).val() === true)",".write":"auth != null && ((root.child('admins/' + auth.uid).val() === true) || (root.child('members/' + auth.uid).val() === true && newData.exists() && (newData.child('k').exists() || !data.child('k').exists())))"}}}}`;
 function syncCard(){
   const on=SYNC&&SYNC.on;
   if(on)setTimeout(syncFpFill,30);
@@ -1273,6 +1274,7 @@ const lockMs=()=>Math.max(0,+db.settings.lockMin||0)*60000;
 const nu=s=>String(s==null?'':s).trim().toLowerCase().replace(/\s+/g,'');
 const teq=(a,b)=>{a=String(a);b=String(b);if(a.length!==b.length)return false;let r=0;for(let i=0;i<a.length;i++)r|=a.charCodeAt(i)^b.charCodeAt(i);return r===0};
 const adminsLeft=l=>l.filter(u=>(u.role==='admin'||u.role==='general')&&u.on!==false).length;
+const minPw=r=>r==='admin'||r==='general'?8:4;
 const genPw=()=>Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
 
 async function pbk(pw,saltB64){
@@ -1324,7 +1326,7 @@ function showLock(){
 }
 function hideLock(){const L=$('#lock');if(L&&L.classList.contains('on')){L.classList.remove('on');L.innerHTML='';document.body.classList.remove('locked')}}
 const lgErr=m=>{const e=$('#lgE');if(e)e.textContent=m};
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='lgP'&&/^[0-9٠-٩]{4}$/.test(t.value)&&$('#lgU').value.trim()&&!$('#lgGo').disabled)doLogin(true)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='lgP'&&/^[0-9٠-٩]{4}$/.test(t.value)&&$('#lgU').value.trim()&&!$('#lgGo').disabled&&!db.users.some(x=>nu(x.un)===nu($('#lgU').value)&&minPw(x.role)>4))doLogin(true)});
 async function doLogin(auto){
   if(!window.crypto||!crypto.subtle){lgErr('المتصفح لا يدعم التشفير — افتح النظام من رابط https في Chrome أو Safari');return}
   const f=failSt(),now=Date.now();
@@ -1400,14 +1402,14 @@ function secSetupForm(){
   openM(`<div class="row sp"><h2 style="margin:0">🔐 تفعيل الحماية</h2><button class="btn sm" data-act="closeM">✕</button></div>
   <p class="muted">أنشئ حساب <b>أمين المرحلة</b> الأول. ستحتاجه للدخول بعد ذلك.</p>
   <div class="fg"><div><label>الاسم *</label><input id="sN"></div><div><label>اسم المستخدم (للدخول) *</label><input id="sU" dir="ltr" autocapitalize="off"></div>
-  <div><label>كلمة السر * (4 أحرف أو أرقام فأكثر)</label><input id="sP" type="password" dir="ltr" autocomplete="new-password"></div><div><label>تأكيد كلمة السر *</label><input id="sC" type="password" dir="ltr" autocomplete="new-password"></div></div>
+  <div><label>كلمة السر * (8 أحرف أو أرقام فأكثر)</label><input id="sP" type="password" dir="ltr" autocomplete="new-password"></div><div><label>تأكيد كلمة السر *</label><input id="sC" type="password" dir="ltr" autocomplete="new-password"></div></div>
   <div class="row" style="margin-top:12px"><button class="btn pri" id="sGo" data-act="secSetupGo">تفعيل</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
 }
 async function secSetupGo(){
   if(secOn())return;
   const name=$('#sN').value.trim(),un=$('#sU').value.trim(),p=$('#sP').value,c=$('#sC').value;
   if(!name||!un){toast('اكتب الاسم واسم المستخدم');return}
-  if(p.length<4){toast('كلمة السر 4 أحرف أو أرقام على الأقل');return}
+  if(p.length<8){toast('كلمة سر أمين المرحلة 8 أحرف على الأقل');return}
   if(p!==c){toast('تأكيد كلمة السر غير مطابق');return}
   if(!window.crypto||!crypto.subtle){toast('المتصفح لا يدعم التشفير — افتح النظام من رابط https');return}
   $('#sGo').disabled=true;
@@ -1434,7 +1436,7 @@ function userForm(id){
   <div><label>الدور</label><select id="uR">${Object.keys(ROLES).map(r=>`<option value="${r}" ${(u.role||'servant')===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
   <div id="uLsWrap" style="${isGen(u)?'display:none':''}"><label>التقسيم (الخطة والافتقاد)</label><select id="uLs">${Object.keys(LS_AR).map(k=>`<option value="${k}" ${(id?lsOf(u):(u.ls||'rota'))===k?'selected':''}>${LS_AR[k]}</option>`).join('')}</select></div>
   <div><label>رقم الموبايل للتذكير (اختياري)</label><input id="uPh" dir="ltr" value="${esc(u.ph)}"></div>
-  <div><label>${id?'كلمة سر جديدة (فاضية = بدون تغيير)':'كلمة السر * (4 أحرف أو أرقام فأكثر)'}</label><div class="row" style="flex-wrap:nowrap"><input id="uP" dir="ltr" autocomplete="off" style="flex:1"><button class="btn sm" data-act="pwGen" type="button">🎲 توليد</button></div></div></div>
+  <div><label>${id?'كلمة سر جديدة (فاضية = بدون تغيير)':'كلمة السر * (4 للخادم، 8 لأمين المرحلة والأمين العام)'}</label><div class="row" style="flex-wrap:nowrap"><input id="uP" dir="ltr" autocomplete="off" style="flex:1"><button class="btn sm" data-act="pwGen" type="button">🎲 توليد</button></div></div></div>
   ${(UPH=u.photo||'','')}<div class="row" style="margin-top:8px;align-items:center"><span id="uPhPrev">${av({photo:u.photo,name:u.name||'؟'},44)}</span><label class="btn sm" style="margin:0;color:var(--tx)">📷 كاميرا<input type="file" data-ph="u" accept="image/*" capture="user" hidden></label><label class="btn sm" style="margin:0;color:var(--tx)">🖼 صورة الخادم<input type="file" data-ph="u" accept="image/*" hidden></label><button class="btn sm" data-act="uPhDel" type="button">إزالة الصورة</button></div>
   <div class="f" id="uGrdWrap" style="margin-top:10px;${isGen(u)?'display:none':''}"><label>المرحلة التي يخدم بها (اتركها فارغة = كل المراحل)</label><div class="row" style="flex-wrap:wrap">${GR.map(g=>`<label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" class="uGrd" value="${esc(g)}" ${(u.grades||[]).includes(g)?'checked':''}> ${esc(g)}</label>`).join('')}</div></div>
   <div id="uGenNote" class="nb warn" style="margin:6px 0;${isGen(u)?'':'display:none'}">🌐 أمين عام: لا يشترك في الخطة أو الأنشطة أو الافتقاد أو اشتراكات الخدام أو ترحيل نهاية السنة.</div>
@@ -1448,7 +1450,7 @@ async function userSave(id){
   if(!name||!un){toast('اكتب الاسم واسم المستخدم');return}
   if(!ROLES[role])return;
   if(db.users.some(x=>x.id!==id&&nu(x.un)===nu(un))){toast('اسم المستخدم مستخدم بالفعل');return}
-  if((!id||pw)&&pw.length<4){toast('كلمة السر 4 أحرف أو أرقام على الأقل');return}
+  if((!id||pw)&&pw.length<minPw(role)){toast('كلمة السر '+minPw(role)+' أحرف أو أرقام على الأقل');return}
   const cur=id?db.users.find(x=>x.id===id):null;if(id&&!cur)return;
   const rec=cur?Object.assign({},cur,{name,un,role,on,ph,ls,lsSet:1,grades}):{id:uid(),created:today(),name,un,role,on:true,ph,ls,lsSet:1,grades};
   if(UPH)rec.photo=UPH;else delete rec.photo;
@@ -1472,14 +1474,14 @@ function userDel(id){
 function pwForm(){
   openM(`<div class="row sp"><h2 style="margin:0">🔑 تغيير كلمة السر</h2><button class="btn sm" data-act="closeM">✕</button></div>
   <div class="f" style="margin-top:10px"><label>كلمة السر الحالية</label><input id="pwO" type="password" dir="ltr" autocomplete="current-password" style="width:100%"></div>
-  <div class="f"><label>كلمة السر الجديدة (4 أحرف أو أرقام فأكثر)</label><input id="pwN" type="password" dir="ltr" autocomplete="new-password" style="width:100%"></div>
+  <div class="f"><label>كلمة السر الجديدة (4 للخادم، 8 لأمين المرحلة والأمين العام)</label><input id="pwN" type="password" dir="ltr" autocomplete="new-password" style="width:100%"></div>
   <div class="f"><label>تأكيد الجديدة</label><input id="pwC" type="password" dir="ltr" autocomplete="new-password" style="width:100%"></div>
   <div class="row"><button class="btn pri" id="pwGo" data-act="pwSave">حفظ</button><button class="btn" data-act="closeM">إلغاء</button></div>`);
 }
 async function pwSave(){
   if(!ME)return;
   const o=$('#pwO').value,n=$('#pwN').value,c=$('#pwC').value;
-  if(n.length<4){toast('كلمة السر الجديدة 4 أحرف أو أرقام على الأقل');return}
+  if(n.length<minPw(ME.role)){toast('كلمة السر الجديدة '+minPw(ME.role)+' أحرف أو أرقام على الأقل');return}
   if(n!==c){toast('التأكيد غير مطابق');return}
   $('#pwGo').disabled=true;
   let ok=false;try{ok=teq(await pbk(o,ME.salt),ME.h)}catch(e){}
@@ -2022,7 +2024,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.35.3',APP_DATE='2026-12-25';
+const APP_VER='3.35.4',APP_DATE='2026-12-26';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
